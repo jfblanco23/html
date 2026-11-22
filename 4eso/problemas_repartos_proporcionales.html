@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repartos proporcionales · 4.º ESO</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+  :root{
+    --texto:#111; --verde-fondo:#E5FFE5; --verde-borde:#80FF80; --verde-titulo:#5CD65C;
+    --azul:#1414E6; --rojo:#E01E1E; --gris:#666;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;color:var(--texto);cursor:pointer;
+    font-family:"Latin Modern Roman","CMU Serif","Computer Modern Serif","Palatino Linotype",Palatino,Georgia,serif;
+    font-size:20px;line-height:1.55;-webkit-tap-highlight-color:transparent}
+
+  html,body{overflow:hidden}
+  body{background:#fff}
+
+  /* barra superior */
+  .barra-sup{position:fixed;top:0;left:0;right:0;height:46px;z-index:5;background:#fff;border-bottom:1px solid #ddd;
+    padding:0 14px;display:flex;gap:14px;align-items:center;font-size:.85rem;color:var(--gris)}
+  .barra-sup .tit{font-weight:bold;color:#333;white-space:nowrap}
+  .barra-sup .ayuda{white-space:nowrap;font-size:.8rem;color:#888}
+  @media (max-width:1300px){.barra-sup .ayuda{display:none}}
+  .barra-sup .borrar{font:inherit;font-size:.8rem;padding:3px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;
+    background:#fff;border:1.5px solid #bbb;color:#555}
+  .barra-sup .borrar:hover{border-color:#333;color:#333}
+  .pestanas{display:flex;gap:6px;margin-left:auto;overflow-x:auto;scrollbar-width:none;padding:2px 0;align-items:center}
+  .pestanas::-webkit-scrollbar{display:none}
+  .pestanas button{font:inherit;font-size:.85rem;padding:3px 12px;border-radius:999px;cursor:pointer;white-space:nowrap;
+    background:#fff;border:1.5px solid #333;color:#333}
+  .pestanas button[aria-selected="true"]{background:#333;color:#fff}
+  .pestanas .sep{width:1px;align-self:stretch;background:#ccc;margin:0 4px}
+
+  /* barra inferior: botones grandes (pizarra digital) y progreso */
+  .progreso{position:fixed;left:0;right:0;bottom:0;height:52px;z-index:5;background:#fff;border-top:1px solid #ddd;
+    display:flex;align-items:center;gap:14px;padding:0 14px;font-size:.85rem;color:var(--gris)}
+  .progreso .tira{flex:1;height:10px;background:#e8e8e8;border-radius:5px;overflow:hidden;cursor:pointer}
+  .progreso .tira i{display:block;height:100%;background:#2e9e2e;transition:width .35s ease}
+  .progreso .nav{font:inherit;font-size:1.5rem;line-height:1;width:64px;height:38px;border-radius:10px;cursor:pointer;
+    background:#fff;border:2px solid #2e9e2e;color:#2e9e2e}
+  .progreso .nav:active{background:#2e9e2e;color:#fff}
+  .progreso .nav:disabled{opacity:.3;cursor:default}
+  #contador{min-width:12em;text-align:right;white-space:nowrap}
+
+  /* el libro: dos páginas, separadas solo por una línea fina */
+  #libro{position:fixed;left:0;right:0;top:46px;bottom:52px;overflow:hidden;background:#fff;transition:opacity .25s ease}
+  #libro.fuera{opacity:0}
+  #pista{position:absolute;left:0;top:0;height:100%;will-change:transform}
+  #pista.anim{transition:transform .9s cubic-bezier(.65,.05,.25,1)}
+  .hoja{position:absolute;top:0;padding:6px 8px}
+  .pag{position:relative;background:#fff;transform-origin:0 0;padding:30px 40px 0}
+  .pag .cuerpo{display:flow-root;overflow:hidden}
+  .pag .num{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#bbb;font-size:.8rem}
+  #lomo{position:absolute;left:50%;top:14px;bottom:14px;width:0;border-left:1px solid #c9c9c9;pointer-events:none;z-index:2}
+  .hoja.gira .pag{animation:gira .9s ease both}
+  @keyframes gira{from{opacity:0}to{opacity:1}}
+  @media (prefers-reduced-motion:reduce){#pista.anim{transition:none}.hoja.gira .pag{animation:none}}
+
+  /* lo que se va escribiendo */
+  .cont{opacity:0;transition:opacity .35s ease}
+  .cont.on{opacity:1}
+  .u{opacity:0;clip-path:inset(-40px 100% -40px -40px);transition:opacity .25s ease,clip-path .85s ease}
+  span.u{display:block}
+  .u.on{opacity:1;clip-path:inset(-40px -40px -40px -40px)}
+  .u.rapido,.cont.rapido{transition:none}
+  .cont.sigue{margin-top:0;padding-top:14px;border-top-left-radius:0;border-top-right-radius:0}
+  h1{margin:0 0 6px;font-size:2.1rem;line-height:1.2}
+  h4{margin:16px 0 6px;font-size:1.18rem}
+
+  /* cajas verdes del modelo */
+  .caja{position:relative;background:var(--verde-fondo);border:1.5px solid var(--verde-borde);
+    border-radius:8px;padding:20px 20px 10px;margin:26px 0 14px}
+  .caja>.titulo{position:absolute;top:-13px;left:12px;background:var(--verde-titulo);color:#fff;
+    font-weight:bold;padding:1px 12px;border-radius:5px;font-size:.92rem}
+  .caja.enunciado{color:var(--azul);margin-top:6px;padding-top:12px}
+  .caja p{margin:.3em 0 .5em}
+  .paso{margin:6px 0 10px}
+
+  /* frases del enunciado: subrayador (al pasar el ratón; doble clic = se queda fijado) */
+  .fr{border-radius:4px;padding:1px 1px;cursor:pointer;transition:background-color .15s ease;
+    -webkit-user-select:none;user-select:none;touch-action:manipulation;
+    -webkit-box-decoration-break:clone;box-decoration-break:clone}
+  .fr.c1{--hl:#FFE066} .fr.c2{--hl:#9BE9A8} .fr.c3{--hl:#8FD3FF}
+  .fr.c4{--hl:#FFA8D0} .fr.c5{--hl:#FFC47A} .fr.c6{--hl:#CDB4FF}
+  .fr.hov,.fr.fija{background-color:var(--hl)}
+
+  .nota{color:var(--gris);font-size:.9em}
+  b.res{color:var(--rojo)}
+  .katex-display{margin:.6em 0;overflow-x:auto;overflow-y:hidden}
+</style>
+</head>
+<body>
+<div class="barra-sup">
+  <span class="tit">Repartos proporcionales · 4.º ESO</span>
+  <span class="ayuda">Pasa el ratón por el enunciado · doble clic para fijar el subrayado</span>
+  <button class="borrar" id="btnBorrar" title="Quitar todos los subrayados fijados">Quitar subrayados</button>
+  <nav class="pestanas" id="pestanas" aria-label="Problemas"></nav>
+</div>
+<div id="libro"><div id="pista"></div><div id="lomo"></div></div>
+<div id="stage" style="position:absolute;left:-99999px;top:0;width:720px;visibility:hidden"></div>
+<div class="progreso">
+  <button class="nav" id="btnAtras" title="Retroceder (←)">‹</button>
+  <button class="nav" id="btnAdelante" title="Avanzar (→)">›</button>
+  <div class="tira" id="tira"><i id="relleno"></i></div>
+  <span id="contador"></span>
+</div>
+
+<script>
+/* ---------------------------------------------------------------------
+   Frases del enunciado y ecuaciones con el mismo color
+   fr(k, texto): frase que se subraya (las frases con el mismo k forman un grupo)
+   ce(k, tex):   la ecuación que sale de esa frase, con el mismo color de fondo
+   Colores: 1 (amarillo) = cantidad que se reparte o parte conocida
+            2 (verde)    = números a los que se reparte
+   --------------------------------------------------------------------- */
+const HL = ['', '#FFE066', '#9BE9A8', '#8FD3FF', '#FFA8D0', '#FFC47A', '#CDB4FF'];
+const fr = (k, t) => '<span class="fr c' + k + '" data-g="' + k + '">' + t + '</span>';
+const ce = (k, tex) => '\\colorbox{' + HL[k] + '}{$\\,' + tex + '\\,$}';
+const sis = filas => '$$\\left\\{\\begin{array}{l}' + filas.join('\\\\[3mm]') + '\\end{array}\\right.$$';
+
+/* ---------------------------------------------------------------------
+   Ayudantes para los repartos (método de la constante k, 4.º ESO)
+   Directo: k = N / (a+b+c)          partes: a·k, b·k, c·k
+   Inverso: k = N / (1/a+1/b+1/c)    partes: k/a, k/b, k/c
+   --------------------------------------------------------------------- */
+const EUR = '\\text{ €}', KG = '\\text{ kg}';
+const L = ['a', 'b', 'c', 'd'];
+const mcd = (p, q) => q ? mcd(q, p % q) : p;
+const mcm = arr => arr.reduce((p, q) => p * q / mcd(p, q));
+const sumaArr = arr => arr.reduce((p, q) => p + q, 0);
+const num = x => String(+x.toFixed(4)).replace('.', '{,}');     // decimales con coma
+const am = t => ce(1, t);                                       // N (amarillo)
+const ve = t => ce(2, t);                                       // a, b, c (verde)
+const frac1 = x => '\\dfrac{1}{' + x + '}';
+
+/* datos con letras */
+function pasoDatos(N, a, u, tipo, Ntex) {
+  const ls = L.slice(0, a.length);
+  return { titulo: 'Datos',
+    html: '$$' + (Ntex === undefined ? am('N=' + N + u) + '\\qquad ' : '') +
+          a.map((x, i) => ve(ls[i] + '=' + x)).join('\\qquad ') + '$$' +
+          (Ntex !== undefined ? '<p>' + Ntex + '</p>' : '') +
+          (tipo === 'directo'
+            ? '<p>Reparto <b>directamente proporcional</b>: cuanto mayor es el número, <b>más</b> recibe.</p>'
+            : '<p>Reparto <b>inversamente proporcional</b>: cuanto mayor es el número, <b>menos</b> recibe.</p>') };
+}
+
+/* ---------- DIRECTO ---------- */
+function formulaDirecto(n) {
+  const ls = L.slice(0, n);
+  return '$$k=\\dfrac{N}{' + ls.join('+') + '}$$';
+}
+function pasoKDirecto(N, a) {
+  const S = sumaArr(a);
+  return { titulo: 'Constante de proporcionalidad',
+    html: '<p>Dividimos la cantidad total entre la suma de los números:</p>' + formulaDirecto(a.length) +
+          '$$k=\\dfrac{' + am(N) + '}{' + a.map(ve).join('+') + '}=\\dfrac{' + N + '}{' + S + '}=' + num(N / S) + '$$' };
+}
+function pasoPartesDirecto(a, quien, k, u, saltar) {
+  return { titulo: 'Calculamos las partes',
+    html: '<p>Multiplicamos cada número por $k$:</p>' +
+          a.map((x, i) => saltar === i ? '' :
+            '<p>' + quien[i] + ': $' + L[i] + '\\cdot k=' + x + '\\cdot' + num(k) + '=' + num(x * k) + u + '$</p>').join('') };
+}
+
+/* ---------- INVERSO ---------- */
+function formulaInverso(n) {
+  const ls = L.slice(0, n);
+  return '$$k=\\dfrac{N}{' + ls.map(frac1).join('+') + '}$$';
+}
+function sumaInversos(a) {
+  const m = mcm(a), nu = a.map(x => m / x);
+  return { m, nu, S: sumaArr(nu),
+    tex: a.map(frac1).join('+') + '=' + nu.map(n => '\\dfrac{' + n + '}{' + m + '}').join('+') + '=\\dfrac{' + sumaArr(nu) + '}{' + m + '}' };
+}
+function pasoKInverso(N, a) {
+  const si = sumaInversos(a), k = N * si.m / si.S;
+  return { titulo: 'Constante de proporcionalidad',
+    html: '<p>Dividimos la cantidad total entre la suma de las inversas de los números:</p>' + formulaInverso(a.length) +
+          '$$k=\\dfrac{' + am(N) + '}{' + a.map(x => '\\dfrac{1}{' + ve(x) + '}').join('+') + '}$$' +
+          '<p>Primero sumamos las fracciones del denominador ($\\text{m.c.m.}(' + a.join(',') + ')=' + si.m + '$):</p>' +
+          '$$' + si.tex + '$$' +
+          '<p>Y ahora dividimos:</p>' +
+          '$$k=\\dfrac{' + N + '}{\\;\\dfrac{' + si.S + '}{' + si.m + '}\\;}=\\dfrac{' + N + '\\cdot' + si.m + '}{' + si.S + '}=' + num(k) + '$$' };
+}
+function pasoPartesInverso(a, quien, k, u, saltar) {
+  return { titulo: 'Calculamos las partes',
+    html: '<p>Dividimos $k$ entre cada número:</p>' +
+          a.map((x, i) => saltar === i ? '' :
+            '<p>' + quien[i] + ': $\\dfrac{k}{' + L[i] + '}=\\dfrac{' + num(k) + '}{' + x + '}=' + num(k / x) + u + '$</p>').join('') };
+}
+
+/* ---------- comprobación y solución ---------- */
+function compDirecto(partes, a, N, u) {
+  const k = partes[0] / a[0];
+  return { titulo: 'Comprobación',
+    html: '<p>$' + partes.map(num).join('+') + '=' + N + u + '$ ✓</p>' +
+          '<p>$' + partes.map((p, i) => '\\dfrac{' + num(p) + '}{' + a[i] + '}').join('=') + '=' + num(k) + '=k$ ✓</p>' };
+}
+function compInverso(partes, a, N, u) {
+  const k = partes[0] * a[0];
+  return { titulo: 'Comprobación',
+    html: '<p>$' + partes.map(num).join('+') + '=' + N + u + '$ ✓</p>' +
+          '<p>$' + partes.map((p, i) => a[i] + '\\cdot' + num(p)).join('=') + '=' + num(k) + '=k$ ✓</p>' };
+}
+const solucion = frase => ({ caja: 'Solución', html: '<p><b class="res">' + frase + '</b></p>' });
+
+/* problema completo de reparto directo / inverso */
+const directo = (N, a, quien, u, frase, partes) => [
+  pasoDatos(N, a, u, 'directo'),
+  pasoKDirecto(N, a),
+  pasoPartesDirecto(a, quien, N / sumaArr(a), u),
+  solucion(frase),
+  compDirecto(partes, a, N, u)
+];
+const inverso = (N, a, quien, u, frase, partes) => {
+  const si = sumaInversos(a), k = N * si.m / si.S;
+  return [
+    pasoDatos(N, a, u, 'inverso'),
+    pasoKInverso(N, a),
+    pasoPartesInverso(a, quien, k, u),
+    solucion(frase),
+    compInverso(partes, a, N, u)
+  ];
+};
+
+/* =====================================================================
+   PROBLEMAS
+   ===================================================================== */
+const EJERCICIOS = [
+
+  /* ===================== DIRECTO 1 ===================== */
+  {
+    titulo: 'Reparto directo 1', tab: 'Dir. 1',
+    enunciado: '<p>Un padre quiere ' + fr(1, 'repartir 1800 € entre sus tres hijos') + ' ' +
+      fr(2, 'de forma directamente proporcional a sus edades, que son 8, 10 y 12 años') +
+      '. ¿Cuánto dinero recibirá cada uno?</p>',
+    pasos: directo(1800, [8, 10, 12], ['Hijo de 8 años', 'Hijo de 10 años', 'Hijo de 12 años'], EUR,
+      'El hijo de 8 años recibe 480 €, el de 10 años 600 € y el de 12 años 720 €.', [480, 600, 720])
+  },
+
+  /* ===================== DIRECTO 2 ===================== */
+  {
+    titulo: 'Reparto directo 2', tab: 'Dir. 2',
+    enunciado: '<p>Tres socios montan un negocio: ' +
+      fr(2, 'el primero aporta 5000 €, el segundo 7000 € y el tercero 8000 €') +
+      '. Al cabo del año ' + fr(1, 'obtienen un beneficio de 6000 €') + ', que se reparten ' +
+      fr(2, 'de forma proporcional al dinero aportado') + '. ¿Cuánto le corresponde a cada socio?</p>',
+    pasos: directo(6000, [5000, 7000, 8000], ['Primer socio', 'Segundo socio', 'Tercer socio'], EUR,
+      'Al primer socio le corresponden 1500 €, al segundo 2100 € y al tercero 2400 €.', [1500, 2100, 2400])
+  },
+
+  /* ===================== DIRECTO 3 ===================== */
+  {
+    titulo: 'Reparto directo 3', tab: 'Dir. 3',
+    enunciado: '<p>Tres amigos trabajan durante el verano en una frutería: ' +
+      fr(2, 'Ana trabaja 12 horas, Bruno 15 horas y Carla 18 horas') + '. ' +
+      fr(1, 'Entre los tres cobran 1350 €') + ' y se los reparten ' +
+      fr(2, 'de forma proporcional a las horas trabajadas') + '. ¿Cuánto cobra cada uno?</p>',
+    pasos: directo(1350, [12, 15, 18], ['Ana', 'Bruno', 'Carla'], EUR,
+      'Ana cobra 360 €, Bruno 450 € y Carla 540 €.', [360, 450, 540])
+  },
+
+  /* ===================== DIRECTO 4 ===================== */
+  {
+    titulo: 'Reparto directo 4', tab: 'Dir. 4',
+    enunciado: '<p>Una ONG ' + fr(1, 'reparte 5600 kg de alimentos entre cuatro pueblos') + ' ' +
+      fr(2, 'de forma directamente proporcional a su número de habitantes, que son 1200, 1500, 2000 y 2300') +
+      '. ¿Cuántos kilos recibe cada pueblo?</p>',
+    pasos: directo(5600, [1200, 1500, 2000, 2300],
+      ['Pueblo de 1200 hab.', 'Pueblo de 1500 hab.', 'Pueblo de 2000 hab.', 'Pueblo de 2300 hab.'], KG,
+      'Los pueblos reciben 960 kg, 1200 kg, 1600 kg y 1840 kg, respectivamente.', [960, 1200, 1600, 1840])
+  },
+
+  /* ===================== DIRECTO 5 · se conoce una parte ===================== */
+  {
+    titulo: 'Reparto directo 5', tab: 'Dir. 5',
+    enunciado: '<p>Se reparte una cantidad de dinero ' + fr(2, 'en partes directamente proporcionales a 3, 5 y 7') +
+      '. Si ' + fr(1, 'a la segunda persona le corresponden 250 €') +
+      ', ¿qué cantidad se ha repartido y cuánto recibe cada una?</p>',
+    pasos: [
+      pasoDatos(null, [3, 5, 7], EUR, 'directo',
+        'No conocemos $N$, pero sí la parte de $b$: $' + am('b\\cdot k=250' + EUR) + '$'),
+      { titulo: 'Constante de proporcionalidad',
+        html: '<p>La parte de $b$ es $b\\cdot k$:</p>' +
+              '$$' + ve('5') + '\\cdot k=' + am('250') + '\\;\\Rightarrow\\;k=\\dfrac{250}{5}=50$$' },
+      pasoPartesDirecto([3, 5, 7], ['Primera persona', 'Segunda persona', 'Tercera persona'], 50, EUR, 1),
+      { titulo: 'Cantidad repartida',
+        html: '<p>De la fórmula $k=\\dfrac{N}{a+b+c}$ despejamos $N$:</p>' +
+              '$$N=k\\cdot(a+b+c)=50\\cdot(3+5+7)=50\\cdot15=750' + EUR + '$$' },
+      solucion('Se repartieron 750 €: la primera persona recibe 150 €, la segunda 250 € y la tercera 350 €.'),
+      compDirecto([150, 250, 350], [3, 5, 7], 750, EUR)
+    ]
+  },
+
+  /* ===================== INVERSO 1 ===================== */
+  {
+    titulo: 'Reparto inverso 1', tab: 'Inv. 1',
+    enunciado: '<p>' + fr(1, 'Reparte 1300 €') + ' ' +
+      fr(2, 'en partes inversamente proporcionales a 2, 3 y 4') + '.</p>',
+    pasos: inverso(1300, [2, 3, 4], ['Parte del 2', 'Parte del 3', 'Parte del 4'], EUR,
+      'Las partes son 600 €, 400 € y 300 €.', [600, 400, 300])
+  },
+
+  /* ===================== INVERSO 2 ===================== */
+  {
+    titulo: 'Reparto inverso 2', tab: 'Inv. 2',
+    enunciado: '<p>En una carrera ' + fr(1, 'se reparte un premio de 2200 € entre los tres primeros clasificados') + ' ' +
+      fr(2, 'de forma inversamente proporcional al puesto en que han llegado (1.º, 2.º y 3.º)') +
+      '. ¿Cuánto dinero recibe cada corredor?</p>',
+    pasos: inverso(2200, [1, 2, 3], ['Primer clasificado', 'Segundo clasificado', 'Tercer clasificado'], EUR,
+      'El primero recibe 1200 €, el segundo 600 € y el tercero 400 €.', [1200, 600, 400])
+  },
+
+  /* ===================== INVERSO 3 ===================== */
+  {
+    titulo: 'Reparto inverso 3', tab: 'Inv. 3',
+    enunciado: '<p>Una empresa ' + fr(1, 'reparte una paga extra de 3100 € entre tres empleados') + ' ' +
+      fr(2, 'de forma inversamente proporcional a los días que han faltado al trabajo durante el año: 2, 3 y 5 días') +
+      '. ¿Cuánto cobra cada empleado?</p>',
+    pasos: inverso(3100, [2, 3, 5], ['Faltó 2 días', 'Faltó 3 días', 'Faltó 5 días'], EUR,
+      'El que faltó 2 días cobra 1500 €, el que faltó 3 días 1000 € y el que faltó 5 días 600 €.', [1500, 1000, 600])
+  },
+
+  /* ===================== INVERSO 4 ===================== */
+  {
+    titulo: 'Reparto inverso 4', tab: 'Inv. 4',
+    enunciado: '<p>Una abuela ' + fr(1, 'reparte 1900 € entre sus tres nietos') + ' ' +
+      fr(2, 'de forma inversamente proporcional a sus edades, que son 4, 6 y 9 años') +
+      ', para que el más pequeño reciba más dinero. ¿Cuánto recibe cada nieto?</p>',
+    pasos: inverso(1900, [4, 6, 9], ['Nieto de 4 años', 'Nieto de 6 años', 'Nieto de 9 años'], EUR,
+      'El nieto de 4 años recibe 900 €, el de 6 años 600 € y el de 9 años 400 €.', [900, 600, 400])
+  },
+
+  /* ===================== INVERSO 5 · se conoce una parte ===================== */
+  {
+    titulo: 'Reparto inverso 5', tab: 'Inv. 5',
+    enunciado: '<p>Se reparte una cantidad de dinero ' + fr(2, 'en partes inversamente proporcionales a 3, 4 y 6') +
+      '. Si ' + fr(1, 'la parte más pequeña es de 120 €') +
+      ', ¿cuál es la cantidad repartida y cuánto vale cada parte?</p>',
+    pasos: [
+      pasoDatos(null, [3, 4, 6], EUR, 'inverso',
+        'No conocemos $N$. La parte más pequeña es la del número más grande, $c=6$: $' + am('\\dfrac{k}{c}=120' + EUR) + '$'),
+      { titulo: 'Constante de proporcionalidad',
+        html: '<p>La parte de $c$ es $\\dfrac{k}{c}$:</p>' +
+              '$$\\dfrac{k}{' + ve('6') + '}=' + am('120') + '\\;\\Rightarrow\\;k=120\\cdot6=720$$' },
+      pasoPartesInverso([3, 4, 6], ['Parte del 3', 'Parte del 4', 'Parte del 6'], 720, EUR, 2),
+      { titulo: 'Cantidad repartida',
+        html: '$$N=240+180+120=540' + EUR + '$$' +
+              '<p class="nota">También despejando $N$ de la fórmula: $N=k\\cdot\\left(\\dfrac13+\\dfrac14+\\dfrac16\\right)=720\\cdot\\dfrac{9}{12}=540$ €.</p>' },
+      solucion('Se repartieron 540 €, en partes de 240 €, 180 € y 120 €.'),
+      compInverso([240, 180, 120], [3, 4, 6], 540, EUR)
+    ]
+  }
+];
+
+/* ===================================================================== */
+const OPCIONES_MATE = {
+  delimiters: [
+    {left: "$$", right: "$$", display: true},
+    {left: "$",  right: "$",  display: false}
+  ],
+  throwOnError: false,
+  strict: false
+};
+const $ = id => document.getElementById(id);
+function mate(el) { if (window.renderMathInElement) renderMathInElement(el, OPCIONES_MATE); }
+
+/* ---------------------------------------------------------------------
+   MOTOR DEL LIBRO
+   - Cada ejercicio se trocea en "unidades" (un párrafo, una fórmula...).
+     Cada clic escribe la siguiente sección.
+   - Las unidades se reparten en páginas de tamaño fijo (como un libro).
+   - Se ven dos páginas. Cuando se llena la de la derecha, pasa a ser la
+     de la izquierda y aparece una página nueva a la derecha.
+   --------------------------------------------------------------------- */
+const LW = 800;                     // ancho lógico de una página (px)
+let actual = 0;                     // ejercicio activo
+let s = 0;                          // unidades escritas
+let G = {};                         // geometría
+let libro = null;                   // {unidades, paginas}
+let Lprev = 0;
+
+function geometria() {
+  const W = $("libro").clientWidth, H = $("libro").clientHeight;
+  const Sw = W / 2, k = (Sw - 20) / LW;
+  G = { W, H, Sw, k, LH: (H - 20) / k };
+}
+
+/* trocea un ejercicio en secciones y unidades (se hace una sola vez) */
+function extraer(e) {
+  if (e._sec) return e._sec;
+  const stage = $("stage"), secs = [];
+  const add = (tipo, cab, html, salto, mismo) => {
+    const d = document.createElement("div");
+    d.innerHTML = html;
+    stage.appendChild(d);
+    mate(d);
+    const unidades = [];
+    d.childNodes.forEach(n => {
+      if (n.nodeType === 1) unidades.push(n);
+      else if (n.nodeType === 3 && n.textContent.trim()) {
+        const sp = document.createElement("span"); sp.textContent = n.textContent; unidades.push(sp);
+      }
+    });
+    let cabHTML = null;
+    if (cab) { const c = document.createElement("div"); c.innerHTML = cab; mate(c); cabHTML = c.innerHTML; }
+    secs.push({ tipo, cabHTML, unidades, salto: !!salto, mismo: !!mismo });
+  };
+  add("titulo", null, "<h1>" + e.titulo + "</h1>");
+  add("enun", null, e.enunciado, false, true);      // título y enunciado salen juntos con un clic
+  e.pasos.forEach(p => add(p.caja ? "caja" : "paso", p.caja || p.titulo, p.html, false));
+  stage.innerHTML = "";
+  let base = 0;
+  secs.forEach(sc => {
+    let cur = sc.mismo ? base : base + 1, nuevo = false;
+    sc.unidades = sc.unidades.map(n => {
+      if (nuevo) { cur++; nuevo = false; }
+      const o = { n, t: cur, subs: [] };
+      if (n.classList && n.classList.contains("fila-menores")) {
+        n.querySelectorAll(".sub").forEach(sb => { cur++; o.subs.push({ n: sb, t: cur }); });
+        nuevo = true;
+      }
+      return o;
+    });
+    base = cur;
+  });
+  e._T = base;
+  e._sec = secs;
+  return secs;
+}
+
+function crearCont(sc, sigue) {
+  const c = document.createElement("div");
+  c.className = "cont";
+  if (sc.tipo === "caja") {
+    c.classList.add("caja");
+    if (!sigue) c.insertAdjacentHTML("afterbegin", '<span class="titulo">' + sc.cabHTML + "</span>");
+  } else if (sc.tipo === "paso") {
+    c.classList.add("paso");
+    if (!sigue) c.insertAdjacentHTML("afterbegin", "<h4>" + sc.cabHTML + "</h4>");
+  } else if (sc.tipo === "enun") {
+    c.classList.add("caja", "enunciado");
+  }
+  if (sigue) c.classList.add("sigue");
+  return c;
+}
+
+/* una fórmula más ancha que la página se reduce hasta caber */
+function ajustar(u) {
+  u.querySelectorAll(".katex-display").forEach(d => {
+    const k = d.firstElementChild;
+    if (!k) return;
+    k.style.zoom = "";
+    if (d.scrollWidth > d.clientWidth + 2) k.style.zoom = String(Math.max(.55, d.clientWidth / d.scrollWidth * .98));
+  });
+}
+
+/* reparte las unidades en páginas del tamaño actual */
+function paginar(secs, T) {
+  secs.T = T;
+  const pista = $("pista");
+  pista.innerHTML = "";
+  const paginas = [], unidades = [];
+  const nueva = () => {
+    const hoja = document.createElement("div");
+    hoja.className = "hoja";
+    hoja.style.cssText = "left:" + (paginas.length * G.Sw) + "px;width:" + G.Sw + "px;height:" + G.H + "px";
+    const pag = document.createElement("div");
+    pag.className = "pag";
+    pag.style.cssText = "width:" + LW + "px;height:" + G.LH + "px;transform:scale(" + G.k + ")";
+    const cu = document.createElement("div");
+    cu.className = "cuerpo";
+    cu.style.height = (G.LH - 34 - 56) + "px";
+    const num = document.createElement("div");
+    num.className = "num"; num.textContent = paginas.length + 1;
+    pag.append(cu, num); hoja.appendChild(pag); pista.appendChild(hoja);
+    const o = { hoja, cu };
+    paginas.push(o);
+    return o;
+  };
+  let pg = nueva();
+  const desborda = () => pg.cu.scrollHeight > pg.cu.clientHeight + 1;
+  secs.forEach(sc => {
+    if (sc.salto && pg.cu.children.length) pg = nueva();
+    let cont = crearCont(sc, false), puestas = 0;
+    pg.cu.appendChild(cont);
+    /* un bloque (lo que sale con un clic) nunca se parte entre dos páginas */
+    const bloques = [];
+    sc.unidades.forEach(un => {
+      const ult = bloques[bloques.length - 1];
+      if (ult && ult[0].t === un.t) ult.push(un); else bloques.push([un]);
+    });
+    bloques.forEach(bl => {
+      bl.forEach(un => {
+        un.n.classList.add("u"); un.n.classList.remove("on");
+        un.subs.forEach(sb => { sb.n.classList.add("u"); sb.n.classList.remove("on"); });
+        cont.appendChild(un.n);
+      });
+      bl.forEach(un => ajustar(un.n));
+      if (desborda()) {
+        bl.forEach(un => cont.removeChild(un.n));
+        if (!puestas) pg.cu.removeChild(cont);
+        if (pg.cu.children.length) pg = nueva();     // página nueva solo si la actual ya tiene algo
+        cont = crearCont(sc, puestas > 0);
+        pg.cu.appendChild(cont);
+        bl.forEach(un => cont.appendChild(un.n));
+        bl.forEach(un => ajustar(un.n));
+      }
+      puestas += bl.length;
+      const pi = paginas.indexOf(pg);
+      bl.forEach(un => {
+        unidades.push({ u: un.n, cont, pag: pi, t: un.t, on: false });
+        un.subs.forEach(sb => unidades.push({ u: sb.n, cont, pag: pi, t: sb.t, on: false }));
+      });
+    });
+  });
+  libro = { unidades, paginas, T: secs.T };
+}
+
+/* pone al día lo que se ve según s */
+function aplicar(anim) {
+  const U = libro.unidades;
+  s = Math.max(0, Math.min(s, libro.T));
+  const conts = new Map();
+  U.forEach(o => {
+    const on = o.t <= s;
+    if (on !== o.on) {
+      o.on = on;
+      if (on) { o.u.classList.remove("rapido"); o.u.classList.add("on"); }
+      else { o.u.classList.add("rapido"); o.u.classList.remove("on"); }
+    }
+    if (on) conts.set(o.cont, true); else if (!conts.has(o.cont)) conts.set(o.cont, false);
+  });
+  conts.forEach((v, c) => {
+    if (v) { c.classList.remove("rapido"); c.classList.add("on"); }
+    else { c.classList.add("rapido"); c.classList.remove("on"); }
+  });
+  let p = 0;
+  U.forEach(o => { if (o.t <= s) p = Math.max(p, o.pag); });
+  const L = Math.max(p - 1, 0);
+  const pista = $("pista");
+  pista.classList.toggle("anim", !!anim);
+  pista.style.transform = "translateX(" + (-L * G.Sw) + "px)";
+  if (anim && L > Lprev) {
+    const h = libro.paginas[p].hoja;
+    h.classList.remove("gira"); void h.offsetWidth; h.classList.add("gira");
+    setTimeout(() => h.classList.remove("gira"), 1000);
+  }
+  Lprev = L;
+  const n = libro.T;
+  $("contador").textContent = EJERCICIOS[actual].titulo + " · " + s + " / " + n;
+  $("relleno").style.width = (n ? s / n * 100 : 0) + "%";
+  $("btnAtras").disabled = (actual === 0 && s <= 1);
+  $("btnAdelante").disabled = (actual === EJERCICIOS.length - 1 && s === n);
+}
+
+function pintarPestanas() {
+  const nav = $("pestanas");
+  nav.innerHTML = "";
+  EJERCICIOS.forEach((e, i) => {
+    if (i > 0 && e.tab[0] !== EJERCICIOS[i - 1].tab[0]) {
+      const sep = document.createElement("span"); sep.className = "sep"; nav.appendChild(sep);
+    }
+    const b = document.createElement("button");
+    b.textContent = e.tab;
+    b.title = e.titulo;
+    b.setAttribute("aria-selected", i === actual);
+    b.onclick = ev => { ev.stopPropagation(); cargar(i, false); };
+    nav.appendChild(b);
+  });
+  const sel = nav.querySelector('[aria-selected="true"]');
+  if (sel) sel.scrollIntoView({ inline: "center", block: "nearest" });
+}
+
+function construir() {
+  geometria();
+  const e = EJERCICIOS[actual];
+  const secs = extraer(e);
+  paginar(secs, e._T);
+}
+
+async function cargar(i, alFinal) {
+  const lib = $("libro");
+  lib.classList.add("fuera");
+  await new Promise(r => setTimeout(r, 200));
+  actual = i;
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  construir();
+  s = alFinal ? libro.T : 1;          // al abrir un ejercicio ya se ve el enunciado
+  Lprev = 0;
+  pintarPestanas();
+  aplicar(false);
+  lib.classList.remove("fuera");
+}
+
+function avanzar() {
+  if (s < libro.T) { s++; aplicar(true); }
+  else if (actual < EJERCICIOS.length - 1) cargar(actual + 1, false);
+}
+function retroceder() {
+  if (s > 1) { s--; aplicar(true); }
+  else if (actual > 0) cargar(actual - 1, true);
+}
+
+/* ---------------------------------------------------------------------
+   SUBRAYADOR de las frases del enunciado
+   - al pasar el ratón por una frase se colorea (si la ecuación sale de
+     varios trozos, se colorean todos a la vez)
+   - doble clic: queda fijada, como con un rotulador; otro doble clic la quita
+   - en pantallas táctiles: un toque la colorea y un doble toque la fija
+   --------------------------------------------------------------------- */
+const frDe = ev => (ev.target && ev.target.closest) ? ev.target.closest(".fr") : null;
+const grupoDe = fr => {
+  const cont = fr.closest(".enunciado");
+  return cont ? cont.querySelectorAll('.fr[data-g="' + fr.dataset.g + '"]') : [fr];
+};
+function alternarFija(fr) {
+  const poner = !fr.classList.contains("fija");
+  grupoDe(fr).forEach(n => n.classList.toggle("fija", poner));
+}
+let tipoPuntero = "mouse", ultimoToque = { el: null, t: 0 };
+$("libro").addEventListener("mouseover", ev => {
+  const fr = frDe(ev);
+  if (fr) grupoDe(fr).forEach(n => n.classList.add("hov"));
+});
+$("libro").addEventListener("mouseout", ev => {
+  const fr = frDe(ev);
+  if (!fr) return;
+  const a = ev.relatedTarget && ev.relatedTarget.closest ? ev.relatedTarget.closest(".fr") : null;
+  if (a && a.dataset.g === fr.dataset.g && a.closest(".enunciado") === fr.closest(".enunciado")) return;
+  grupoDe(fr).forEach(n => n.classList.remove("hov"));
+});
+$("libro").addEventListener("pointerdown", ev => { tipoPuntero = ev.pointerType || "mouse"; }, true);
+$("libro").addEventListener("dblclick", ev => {
+  const fr = frDe(ev);
+  if (!fr) return;
+  ev.preventDefault();
+  if (tipoPuntero === "mouse") alternarFija(fr);
+});
+$("libro").addEventListener("pointerup", ev => {
+  if (ev.pointerType === "mouse") return;
+  const fr = frDe(ev);
+  if (!fr) return;
+  const ahora = Date.now();
+  if (ultimoToque.el === fr && ahora - ultimoToque.t < 400) {
+    alternarFija(fr);
+    ultimoToque = { el: null, t: 0 };
+  } else {
+    document.querySelectorAll(".fr.hov").forEach(n => n.classList.remove("hov"));
+    grupoDe(fr).forEach(n => n.classList.add("hov"));
+    ultimoToque = { el: fr, t: ahora };
+  }
+});
+$("btnBorrar").onclick = ev => {
+  ev.stopPropagation();
+  document.querySelectorAll(".fr.fija, .fr.hov").forEach(n => n.classList.remove("fija", "hov"));
+};
+
+/* clic: tercio izquierdo = atrás; resto = adelante (sobre una frase del enunciado no avanza) */
+$("libro").addEventListener("click", ev => {
+  if (frDe(ev)) return;
+  if (String(window.getSelection())) return;
+  if (ev.clientX < window.innerWidth / 3) retroceder(); else avanzar();
+});
+$("btnAtras").onclick = ev => { ev.stopPropagation(); retroceder(); };
+$("btnAdelante").onclick = ev => { ev.stopPropagation(); avanzar(); };
+$("tira").onclick = ev => {
+  ev.stopPropagation();
+  const r = $("tira").getBoundingClientRect();
+  s = Math.max(1, Math.round((ev.clientX - r.left) / r.width * libro.T));
+  aplicar(true);
+};
+document.addEventListener("keydown", ev => {
+  if (["ArrowRight", "PageDown", " ", "Enter"].includes(ev.key)) { ev.preventDefault(); avanzar(); }
+  else if (["ArrowLeft", "PageUp", "Backspace"].includes(ev.key)) { ev.preventDefault(); retroceder(); }
+  else if (ev.key === "Home") { s = 1; aplicar(true); }
+  else if (ev.key === "End") { s = libro.T; aplicar(true); }
+});
+let tRes = null;
+window.addEventListener("resize", () => {
+  clearTimeout(tRes);
+  tRes = setTimeout(() => { if (libro) { construir(); Lprev = 0; aplicar(false); } }, 150);
+});
+
+window.addEventListener("load", () => cargar(0, false));
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", () => {
+  clearTimeout(tRes);
+  tRes = setTimeout(() => { if (libro) { construir(); aplicar(false); } }, 60);
+});
+</script>
+</body>
+</html>
