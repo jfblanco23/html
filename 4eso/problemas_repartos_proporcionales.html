@@ -181,13 +181,15 @@ function sumaInversos(a) {
 }
 function pasoKInverso(N, a) {
   const si = sumaInversos(a), k = N * si.m / si.S;
-  return { titulo: 'Constante de proporcionalidad',
-    html: '<p>Dividimos la cantidad total entre la suma de las inversas de los números:</p>' + formulaInverso(a.length) +
-          '$$k=\\dfrac{' + am(N) + '}{' + a.map(x => '\\dfrac{1}{' + ve(x) + '}').join('+') + '}$$' +
-          '<p>Primero sumamos las fracciones del denominador ($\\text{m.c.m.}(' + a.join(',') + ')=' + si.m + '$):</p>' +
-          '$$' + si.tex + '$$' +
-          '<p>Y ahora dividimos:</p>' +
-          '$$k=\\dfrac{' + N + '}{\\;\\dfrac{' + si.S + '}{' + si.m + '}\\;}=\\dfrac{' + N + '\\cdot' + si.m + '}{' + si.S + '}=' + num(k) + '$$' };
+  return [
+    { titulo: 'Constante de proporcionalidad',
+      html: '<p>Dividimos la cantidad total entre la suma de las inversas de los números:</p>' + formulaInverso(a.length) +
+            '$$k=\\dfrac{' + am(N) + '}{' + a.map(x => '\\dfrac{1}{' + ve(x) + '}').join('+') + '}$$' },
+    { titulo: 'Sumamos las fracciones del denominador',
+      html: '<p>$\\text{m.c.m.}(' + a.join(',') + ')=' + si.m + '$</p>' + '$$' + si.tex + '$$' },
+    { titulo: 'Dividimos',
+      html: '$$k=\\dfrac{' + N + '}{\;\\dfrac{' + si.S + '}{' + si.m + '}\;}=\\dfrac{' + N + '\\cdot' + si.m + '}{' + si.S + '}=' + num(k) + '$$' }
+  ];
 }
 function pasoPartesInverso(a, quien, k, u, saltar) {
   return { titulo: 'Calculamos las partes',
@@ -223,7 +225,7 @@ const inverso = (N, a, quien, u, frase, partes) => {
   const si = sumaInversos(a), k = N * si.m / si.S;
   return [
     pasoDatos(N, a, u, 'inverso'),
-    pasoKInverso(N, a),
+    ...pasoKInverso(N, a),
     pasoPartesInverso(a, quien, k, u),
     solucion(frase),
     compInverso(partes, a, N, u)
