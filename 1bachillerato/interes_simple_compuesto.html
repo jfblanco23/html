@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interés simple y compuesto</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+  :root{
+    --texto:#111; --verde-fondo:#E5FFE5; --verde-borde:#80FF80; --verde-titulo:#5CD65C;
+    --azul:#1414E6; --rojo:#E01E1E; --gris:#666;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;color:var(--texto);cursor:pointer;
+    font-family:"Latin Modern Roman","CMU Serif","Computer Modern Serif","Palatino Linotype",Palatino,Georgia,serif;
+    font-size:20px;line-height:1.55;-webkit-tap-highlight-color:transparent}
+
+  html,body{overflow:hidden}
+  body{background:#fff}
+
+  /* barra superior */
+  .barra-sup{position:fixed;top:0;left:0;right:0;height:46px;z-index:5;background:#fff;border-bottom:1px solid #ddd;
+    padding:0 14px;display:flex;gap:14px;align-items:center;font-size:.85rem;color:var(--gris)}
+  .barra-sup .tit{font-weight:bold;color:#333;white-space:nowrap}
+  .barra-sup .ayuda{white-space:nowrap;font-size:.8rem;color:#888}
+  @media (max-width:1100px){.barra-sup .ayuda{display:none}}
+  .barra-sup .borrar{font:inherit;font-size:.8rem;padding:3px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;
+    background:#fff;border:1.5px solid #bbb;color:#555}
+  .barra-sup .borrar:hover{border-color:#333;color:#333}
+  .pestanas{display:flex;gap:6px;margin-left:auto;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+  .pestanas::-webkit-scrollbar{display:none}
+  .pestanas button{font:inherit;font-size:.85rem;padding:3px 12px;border-radius:999px;cursor:pointer;white-space:nowrap;
+    background:#fff;border:1.5px solid #333;color:#333}
+  .pestanas button[aria-selected="true"]{background:#333;color:#fff}
+  .pestanas .sep{width:1px;background:#ccc;margin:2px 4px}
+
+  /* barra inferior: botones grandes (pizarra digital) y progreso */
+  .progreso{position:fixed;left:0;right:0;bottom:0;height:52px;z-index:5;background:#fff;border-top:1px solid #ddd;
+    display:flex;align-items:center;gap:14px;padding:0 14px;font-size:.85rem;color:var(--gris)}
+  .progreso .tira{flex:1;height:10px;background:#e8e8e8;border-radius:5px;overflow:hidden;cursor:pointer}
+  .progreso .tira i{display:block;height:100%;background:#2e9e2e;transition:width .35s ease}
+  .progreso .nav{font:inherit;font-size:1.5rem;line-height:1;width:64px;height:38px;border-radius:10px;cursor:pointer;
+    background:#fff;border:2px solid #2e9e2e;color:#2e9e2e}
+  .progreso .nav:active{background:#2e9e2e;color:#fff}
+  .progreso .nav:disabled{opacity:.3;cursor:default}
+  #contador{min-width:9.5em;text-align:right;white-space:nowrap}
+
+  /* el libro: dos páginas, separadas solo por una línea fina */
+  #libro{position:fixed;left:0;right:0;top:46px;bottom:52px;overflow:hidden;background:#fff;transition:opacity .25s ease}
+  #libro.fuera{opacity:0}
+  #pista{position:absolute;left:0;top:0;height:100%;will-change:transform}
+  #pista.anim{transition:transform .9s cubic-bezier(.65,.05,.25,1)}
+  .hoja{position:absolute;top:0;padding:6px 8px}
+  .pag{position:relative;background:#fff;transform-origin:0 0;padding:30px 40px 0}
+  .pag .cuerpo{display:flow-root;overflow:hidden}
+  .pag .num{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#bbb;font-size:.8rem}
+  #lomo{position:absolute;left:50%;top:14px;bottom:14px;width:0;border-left:1px solid #c9c9c9;pointer-events:none;z-index:2}
+  .hoja.gira .pag{animation:gira .9s ease both}
+  @keyframes gira{from{opacity:0}to{opacity:1}}
+  @media (prefers-reduced-motion:reduce){#pista.anim{transition:none}.hoja.gira .pag{animation:none}}
+
+  /* lo que se va escribiendo */
+  .cont{opacity:0;transition:opacity .35s ease}
+  .cont.on{opacity:1}
+  .u{opacity:0;clip-path:inset(-40px 100% -40px -40px);transition:opacity .25s ease,clip-path .85s ease}
+  span.u{display:block}
+  .u.on{opacity:1;clip-path:inset(-40px -40px -40px -40px)}
+  .u.rapido,.cont.rapido{transition:none}
+  .cont.sigue{margin-top:0;padding-top:14px;border-top-left-radius:0;border-top-right-radius:0}
+  h1{margin:0 0 6px;font-size:2.1rem;line-height:1.2}
+  h1 small{display:block;font-size:.55em;color:var(--gris);font-weight:normal}
+  h4{margin:16px 0 6px;font-size:1.18rem}
+
+  /* cajas verdes del modelo */
+  .caja{position:relative;background:var(--verde-fondo);border:1.5px solid var(--verde-borde);
+    border-radius:8px;padding:20px 20px 10px;margin:26px 0 14px}
+  .caja>.titulo{position:absolute;top:-13px;left:12px;background:var(--verde-titulo);color:#fff;
+    font-weight:bold;padding:1px 12px;border-radius:5px;font-size:.92rem}
+  .caja.enunciado{color:var(--azul);margin-top:6px;padding-top:12px}
+  .caja p{margin:.3em 0 .5em}
+  .paso{margin:6px 0 10px}
+
+  /* frases del enunciado: subrayador (al pasar el ratón; doble clic = se queda fijado) */
+  .fr{border-radius:4px;padding:1px 1px;cursor:pointer;transition:background-color .15s ease;
+    -webkit-user-select:none;user-select:none;touch-action:manipulation;
+    -webkit-box-decoration-break:clone;box-decoration-break:clone}
+  .fr.c1{--hl:#FFE066} .fr.c2{--hl:#9BE9A8} .fr.c3{--hl:#8FD3FF}
+  .fr.c4{--hl:#FFA8D0} .fr.c5{--hl:#FFC47A} .fr.c6{--hl:#CDB4FF}
+  .fr.hov,.fr.fija{background-color:var(--hl)}
+
+  .nota{color:var(--gris);font-size:.9em}
+  b.res{color:var(--rojo)}
+  .katex-display{margin:.6em 0;overflow-x:auto;overflow-y:hidden}
+</style>
+</head>
+<body>
+<div class="barra-sup">
+  <span class="tit">Interés simple y compuesto</span>
+  <span class="ayuda">Pasa el ratón por el enunciado · doble clic para fijar el subrayado</span>
+  <button class="borrar" id="btnBorrar" title="Quitar todos los subrayados fijados">Quitar subrayados</button>
+  <nav class="pestanas" id="pestanas" aria-label="Ejercicios"></nav>
+</div>
+<div id="libro"><div id="pista"></div><div id="lomo"></div></div>
+<div id="stage" style="position:absolute;left:-99999px;top:0;width:720px;visibility:hidden"></div>
+<div class="progreso">
+  <button class="nav" id="btnAtras" title="Retroceder (←)">‹</button>
+  <button class="nav" id="btnAdelante" title="Avanzar (→)">›</button>
+  <div class="tira" id="tira"><i id="relleno"></i></div>
+  <span id="contador"></span>
+</div>
+
+<script>
+/* ---------------------------------------------------------------------
+   Colores de los datos (el mismo en el enunciado y en las fórmulas)
+     1 · amarillo  → capital inicial C_0
+     2 · verde     → rédito i
+     3 · azul      → tiempo t
+     4 · rosa      → capital final C
+   fr(k, texto): trozo del enunciado que se subraya
+   ce(k, tex):   el dato en la fórmula, con el mismo color de fondo
+   --------------------------------------------------------------------- */
+const HL = ['', '#FFE066', '#9BE9A8', '#8FD3FF', '#FFA8D0', '#FFC47A', '#CDB4FF'];
+const fr = (k, t) => '<span class="fr c' + k + '" data-g="' + k + '">' + t + '</span>';
+const ce = (k, tex) => '\\colorbox{' + HL[k] + '}{$\\,' + tex + '\\,$}';
+const EUR = '\\text{ €}';
+
+/* fórmula escrita con letras, en una caja a la vista */
+const FORM_S = '$$C=C_0\\,(1+i\\,t)$$';
+const FORM_C = '$$C=C_0\\,(1+i)^t$$';
+const leyenda = '<p class="nota">$C_0$: capital inicial · $C$: capital final · $i$: rédito anual en tanto por uno · $t$: tiempo en años</p>';
+
+/* =====================================================================
+   EJERCICIOS
+   ===================================================================== */
+const EJERCICIOS = [
+
+  /* ===================== 1 · SIMPLE · calcular C ===================== */
+  {
+    titulo: 'Ejercicio 1', sub: 'Interés simple · calculamos $C$', tab: '1',
+    enunciado: '<p>Depositamos ' + fr(1, '5000 euros') + ' en un banco ' +
+      fr(2, 'al 4&nbsp;% de interés simple anual') + ' durante ' + fr(3, '3 años') +
+      '. ¿Qué capital tendremos al final?</p>',
+    pasos: [
+      { titulo: 'Datos',
+        html: '$$' + ce(1, 'C_0=5000' + EUR) + '\\qquad ' + ce(3, 't=3\\text{ años}') + '$$' +
+              '$$' + ce(2, 'i=4\\,\\%=\\dfrac{4}{100}=0{,}04') + '\\qquad C=\\;?$$' },
+      { caja: 'Interés simple', html: FORM_S + leyenda },
+      { titulo: 'Sustituimos los datos',
+        html: '$$C=' + ce(1, '5000') + '\\cdot\\left(1+' + ce(2, '0{,}04') + '\\cdot' + ce(3, '3') + '\\right)$$' },
+      { titulo: 'Operamos',
+        html: String.raw`$$C=5000\cdot(1+0{,}12)$$
+          $$C=5000\cdot1{,}12$$
+          $$C=5600$$` },
+      { caja: 'Solución',
+        html: String.raw`$$C=5600\text{ €}$$
+          <p><b class="res">Al cabo de 3 años tendremos 5600 €.</b></p>` },
+      { titulo: 'Comprobación',
+        html: String.raw`<p>Intereses de un año: $5000\cdot0{,}04=200$ €. En 3 años: $3\cdot200=600$ €.</p>
+          <p>$5000+600=5600$ € ✓</p>` }
+    ]
+  },
+
+  /* ===================== 2 · SIMPLE · calcular C0 ===================== */
+  {
+    titulo: 'Ejercicio 2', sub: 'Interés simple · calculamos $C_0$', tab: '2',
+    enunciado: '<p>¿Qué capital hay que colocar ' + fr(2, 'al 5&nbsp;% de interés simple anual') +
+      ' para que ' + fr(3, 'en 4 años') + ' se convierta en ' + fr(4, '9600 euros') + '?</p>',
+    pasos: [
+      { titulo: 'Datos',
+        html: '$$' + ce(4, 'C=9600' + EUR) + '\\qquad ' + ce(3, 't=4\\text{ años}') + '$$' +
+              '$$' + ce(2, 'i=5\\,\\%=\\dfrac{5}{100}=0{,}05') + '\\qquad C_0=\\;?$$' },
+      { caja: 'Interés simple', html: FORM_S + leyenda },
+      { titulo: 'Sustituimos los datos',
+        html: '$$' + ce(4, '9600') + '=C_0\\cdot\\left(1+' + ce(2, '0{,}05') + '\\cdot' + ce(3, '4') + '\\right)$$' },
+      { titulo: 'Operamos el paréntesis',
+        html: String.raw`$$9600=C_0\cdot(1+0{,}2)$$
+          $$9600=C_0\cdot1{,}2$$` },
+      { titulo: 'Despejamos $C_0$',
+        html: String.raw`<p>$1{,}2$ está multiplicando, pasa dividiendo:</p>
+          $$C_0=\dfrac{9600}{1{,}2}=8000$$` },
+      { caja: 'Solución',
+        html: String.raw`$$C_0=8000\text{ €}$$
+          <p><b class="res">Hay que colocar 8000 €.</b></p>` },
+      { titulo: 'Comprobación',
+        html: String.raw`<p>$8000\cdot(1+0{,}05\cdot4)=8000\cdot1{,}2=9600$ € ✓</p>` }
+    ]
+  },
+
+  /* ===================== 3 · SIMPLE · calcular i ===================== */
+  {
+    titulo: 'Ejercicio 3', sub: 'Interés simple · calculamos $i$', tab: '3',
+    enunciado: '<p>Un capital de ' + fr(1, '12000 euros') + ' colocado a interés simple ' +
+      fr(3, 'durante 4 años') + ' se ha convertido en ' + fr(4, '13440 euros') +
+      '. ¿A qué rédito anual se ha colocado?</p>',
+    pasos: [
+      { titulo: 'Datos',
+        html: '$$' + ce(1, 'C_0=12000' + EUR) + '\\qquad ' + ce(4, 'C=13440' + EUR) + '$$' +
+              '$$' + ce(3, 't=4\\text{ años}') + '\\qquad i=\\;?$$' },
+      { caja: 'Interés simple', html: FORM_S + leyenda },
+      { titulo: 'Sustituimos los datos',
+        html: '$$' + ce(4, '13440') + '=' + ce(1, '12000') + '\\cdot\\left(1+i\\cdot' + ce(3, '4') + '\\right)$$' },
+      { titulo: 'Pasamos $12000$ dividiendo',
+        html: String.raw`$$\dfrac{13440}{12000}=1+4i$$
+          $$1{,}12=1+4i$$` },
+      { titulo: 'Despejamos $i$',
+        html: String.raw`$$1{,}12-1=4i$$
+          $$0{,}12=4i$$
+          $$i=\dfrac{0{,}12}{4}=0{,}03$$` },
+      { titulo: 'Pasamos a tanto por ciento',
+        html: String.raw`$$i=0{,}03=\dfrac{3}{100}=3\,\%$$` },
+      { caja: 'Solución',
+        html: String.raw`$$i=0{,}03\;\Rightarrow\;3\,\%$$
+          <p><b class="res">Se ha colocado al 3&nbsp;% anual.</b></p>` },
+      { titulo: 'Comprobación',
+        html: String.raw`<p>$12000\cdot(1+0{,}03\cdot4)=12000\cdot1{,}12=13440$ € ✓</p>` }
+    ]
+  },
+
+  /* ===================== 4 · SIMPLE · calcular t ===================== */
+  {
+    titulo: 'Ejercicio 4', sub: 'Interés simple · calculamos $t$', tab: '4',
+    enunciado: '<p>¿Cuántos años tienen que estar ' + fr(1, '6000 euros') + ' colocados ' +
+      fr(2, 'al 2,5&nbsp;% de interés simple anual') + ' para convertirse en ' + fr(4, '6900 euros') + '?</p>',
+    pasos: [
+      { titulo: 'Datos',
+        html: '$$' + ce(1, 'C_0=6000' + EUR) + '\\qquad ' + ce(4, 'C=6900' + EUR) + '$$' +
+              '$$' + ce(2, 'i=2{,}5\\,\\%=\\dfrac{2{,}5}{100}=0{,}025') + '\\qquad t=\\;?$$' },
+      { caja: 'Interés simple', html: FORM_S + leyenda },
+      { titulo: 'Sustituimos los datos',
+        html: '$$' + ce(4, '6900') + '=' + ce(1, '6000') + '\\cdot\\left(1+' + ce(2, '0{,}025') + '\\cdot t\\right)$$' },
+      { titulo: 'Pasamos $6000$ dividiendo',
+        html: String.raw`$$\dfrac{6900}{6000}=1+0{,}025\,t$$
+          $$1{,}15=1+0{,}025\,t$$` },
+      { titulo: 'Despejamos $t$',
+        html: String.raw`$$1{,}15-1=0{,}025\,t$$
+          $$0{,}15=0{,}025\,t$$
+          $$t=\dfrac{0{,}15}{0{,}025}=6$$` },
+      { caja: 'Solución',
+        html: String.raw`$$t=6\text{ años}$$
+          <p><b class="res">Tienen que estar 6 años.</b></p>` },
+      { titulo: 'Comprobación',
+        html: String.raw`<p>$6000\cdot(1+0{,}025\cdot6)=6000\cdot1{,}15=6900$ € ✓</p>` }
+    ]
+  },
+
+  /* ===================== 5 · COMPUESTO · calcular C ===================== */
+  {
+    titulo: 'Ejercicio 5', sub: 'Interés compuesto · calculamos $C$', tab: '5',
+    enunciado: '<p>Colocamos ' + fr(1, '10000 euros') + ' ' +
+      fr(2, 'al 3&nbsp;% de interés compuesto anual') + ' durante ' + fr(3, '5 años') +
+      '. ¿Qué capital tendremos al final?</p>',
+    pasos: [
+      { titulo: 'Datos',
+        html: '$$' + ce(1, 'C_0=10000' + EUR) + '\\qquad ' + ce(3, 't=5\\text{ años}') + '$$' +
+              '$$' + ce(2, 'i=3\\,\\%=\\dfrac{3}{100}=0{,}03') + '\\qquad C=\\;?$$' },
+      { caja: 'Interés compuesto', html: FORM_C + leyenda },
+      { titulo: 'Sustituimos los datos',
+        html: '$$C=' + ce(1, '10000') + '\\cdot\\left(1+' + ce(2, '0{,}03') + '\\right)^{' + ce(3, '5') + '}$$' },
+      { titulo: 'Operamos',
+        html: String.raw`$$C=10000\cdot1{,}03^{5}$$
+          $$C=10000\cdot1{,}159274\ldots$$
+          $$C\approx11592{,}74$$` },
+      { caja: 'Solución',
+        html: String.raw`$$C\approx11592{,}74\text{ €}$$
+          <p><b class="res">Al cabo de 5 años tendremos 11592,74 €.</b></p>` },
+      { titulo: 'Comprobación (año a año)',
+        html: String.raw`<p>Cada año el capital se multiplica por $1{,}03$:</p>
+          <p>$10000\to10300\to10609\to10927{,}27\to11255{,}09\to11592{,}74$ ✓</p>
+          <p class="nota">Con interés simple serían $10000\cdot(1+0{,}03\cdot5)=11500$ €: el compuesto da más porque los intereses también generan intereses.</p>` }
+    ]
+  },
+
+  /* ===================== 6 · COMPUESTO · calcular C0 ===================== */
+  {
+    titulo: 'Ejercicio 6', sub: 'Interés compuesto · calculamos $C_0$', tab: '6',
+    enunciado: '<p>¿Qué capital hay que colocar ' + fr(2, 'al 5&nbsp;% de interés compuesto anual') +
+      ' para que ' + fr(3, 'en 2 años') + ' se convierta en ' + fr(4, '8820 euros') + '?</p>',
+    pasos: [
+      { titulo: 'Datos',
+        html: '$$' + ce(4, 'C=8820' + EUR) + '\\qquad ' + ce(3, 't=2\\text{ años}') + '$$' +
+              '$$' + ce(2, 'i=5\\,\\%=\\dfrac{5}{100}=0{,}05') + '\\qquad C_0=\\;?$$' },
+      { caja: 'Interés compuesto', html: FORM_C + leyenda },
+      { titulo: 'Sustituimos los datos',
+        html: '$$' + ce(4, '8820') + '=C_0\\cdot\\left(1+' + ce(2, '0{,}05') + '\\right)^{' + ce(3, '2') + '}$$' },
+      { titulo: 'Operamos la potencia',
+        html: String.raw`$$8820=C_0\cdot1{,}05^{2}$$
+          $$8820=C_0\cdot1{,}1025$$` },
+      { titulo: 'Despejamos $C_0$',
+        html: String.raw`<p>$1{,}1025$ está multiplicando, pasa dividiendo:</p>
+          $$C_0=\dfrac{8820}{1{,}1025}=8000$$` },
+      { caja: 'Solución',
+        html: String.raw`$$C_0=8000\text{ €}$$
+          <p><b class="res">Hay que colocar 8000 €.</b></p>` },
+      { titulo: 'Comprobación',
+        html: String.raw`<p>$8000\cdot1{,}05=8400$ el primer año y $8400\cdot1{,}05=8820$ el segundo ✓</p>` }
+    ]
+  },
+
+  /* ===================== 7 · COMPUESTO · calcular i ===================== */
+  {
+    titulo: 'Ejercicio 7', sub: 'Interés compuesto · calculamos $i$', tab: '7',
+    enunciado: '<p>Un capital de ' + fr(1, '10000 euros') + ' colocado a interés compuesto ' +
+      fr(3, 'durante 3 años') + ' se ha convertido en ' + fr(4, '11248,64 euros') +
+      '. ¿A qué rédito anual se ha colocado?</p>',
+    pasos: [
+      { titulo: 'Datos',
+        html: '$$' + ce(1, 'C_0=10000' + EUR) + '\\qquad ' + ce(4, 'C=11248{,}64' + EUR) + '$$' +
+              '$$' + ce(3, 't=3\\text{ años}') + '\\qquad i=\\;?$$' },
+      { caja: 'Interés compuesto', html: FORM_C + leyenda },
+      { titulo: 'Sustituimos los datos',
+        html: '$$' + ce(4, '11248{,}64') + '=' + ce(1, '10000') + '\\cdot(1+i)^{' + ce(3, '3') + '}$$' },
+      { titulo: 'Pasamos $10000$ dividiendo',
+        html: String.raw`$$\dfrac{11248{,}64}{10000}=(1+i)^{3}$$
+          $$1{,}124864=(1+i)^{3}$$` },
+      { titulo: 'Quitamos el exponente con una raíz cúbica',
+        html: String.raw`$$1+i=\sqrt[3]{1{,}124864}$$
+          $$1+i=1{,}04$$` },
+      { titulo: 'Despejamos $i$',
+        html: String.raw`$$i=1{,}04-1=0{,}04$$
+          $$i=0{,}04=\dfrac{4}{100}=4\,\%$$` },
+      { caja: 'Solución',
+        html: String.raw`$$i=0{,}04\;\Rightarrow\;4\,\%$$
+          <p><b class="res">Se ha colocado al 4&nbsp;% anual.</b></p>` },
+      { titulo: 'Comprobación',
+        html: String.raw`<p>$1{,}04^{3}=1{,}04\cdot1{,}04\cdot1{,}04=1{,}0816\cdot1{,}04=1{,}124864$</p>
+          <p>$10000\cdot1{,}124864=11248{,}64$ € ✓</p>` }
+    ]
+  },
+
+  /* ===================== 8 · COMPUESTO · calcular t ===================== */
+  {
+    titulo: 'Ejercicio 8', sub: 'Interés compuesto · calculamos $t$', tab: '8',
+    enunciado: '<p>¿Cuántos años tienen que estar ' + fr(1, '5000 euros') + ' colocados ' +
+      fr(2, 'al 6&nbsp;% de interés compuesto anual') + ' para convertirse en ' + fr(4, '8954,24 euros') + '?</p>',
+    pasos: [
+      { titulo: 'Datos',
+        html: '$$' + ce(1, 'C_0=5000' + EUR) + '\\qquad ' + ce(4, 'C=8954{,}24' + EUR) + '$$' +
+              '$$' + ce(2, 'i=6\\,\\%=\\dfrac{6}{100}=0{,}06') + '\\qquad t=\\;?$$' },
+      { caja: 'Interés compuesto', html: FORM_C + leyenda },
+      { titulo: 'Sustituimos los datos',
+        html: '$$' + ce(4, '8954{,}24') + '=' + ce(1, '5000') + '\\cdot\\left(1+' + ce(2, '0{,}06') + '\\right)^{t}$$' },
+      { titulo: 'Pasamos $5000$ dividiendo',
+        html: String.raw`$$\dfrac{8954{,}24}{5000}=1{,}06^{\,t}$$
+          $$1{,}790848=1{,}06^{\,t}$$` },
+      { titulo: 'La incógnita está en el exponente: tomamos logaritmos',
+        html: String.raw`$$\log 1{,}790848=\log 1{,}06^{\,t}$$
+          <p>Por la propiedad $\log a^{t}=t\cdot\log a$:</p>
+          $$\log 1{,}790848=t\cdot\log 1{,}06$$` },
+      { titulo: 'Despejamos $t$',
+        html: String.raw`$$t=\dfrac{\log 1{,}790848}{\log 1{,}06}$$
+          $$t=\dfrac{0{,}253059\ldots}{0{,}025306\ldots}$$
+          $$t\approx10$$` },
+      { caja: 'Solución',
+        html: String.raw`$$t=10\text{ años}$$
+          <p><b class="res">Tienen que estar 10 años.</b></p>` },
+      { titulo: 'Comprobación',
+        html: String.raw`<p>$5000\cdot1{,}06^{10}=5000\cdot1{,}790847\ldots\approx8954{,}24$ € ✓</p>` }
+    ]
+  }
+];
+
+/* ===================================================================== */
+const OPCIONES_MATE = {
+  delimiters: [
+    {left: "$$", right: "$$", display: true},
+    {left: "$",  right: "$",  display: false}
+  ],
+  throwOnError: false,
+  strict: false
+};
+const $ = id => document.getElementById(id);
+function mate(el) { if (window.renderMathInElement) renderMathInElement(el, OPCIONES_MATE); }
+
+/* ---------------------------------------------------------------------
+   MOTOR DEL LIBRO
+   - Cada ejercicio se trocea en "unidades" (un párrafo, una fórmula...).
+     Cada clic escribe la siguiente sección.
+   - Las unidades se reparten en páginas de tamaño fijo (como un libro).
+   - Se ven dos páginas. Cuando se llena la de la derecha, pasa a ser la
+     de la izquierda y aparece una página nueva a la derecha.
+   --------------------------------------------------------------------- */
+const LW = 800;                     // ancho lógico de una página (px)
+let actual = 0;                     // ejercicio activo
+let s = 0;                          // unidades escritas
+let G = {};                         // geometría
+let libro = null;                   // {unidades, paginas}
+let Lprev = 0;
+
+function geometria() {
+  const W = $("libro").clientWidth, H = $("libro").clientHeight;
+  const Sw = W / 2, k = (Sw - 20) / LW;
+  G = { W, H, Sw, k, LH: (H - 20) / k };
+}
+
+/* trocea un ejercicio en secciones y unidades (se hace una sola vez) */
+function extraer(e) {
+  if (e._sec) return e._sec;
+  const stage = $("stage"), secs = [];
+  const add = (tipo, cab, html, salto, mismo) => {
+    const d = document.createElement("div");
+    d.innerHTML = html;
+    stage.appendChild(d);
+    mate(d);
+    const unidades = [];
+    d.childNodes.forEach(n => {
+      if (n.nodeType === 1) unidades.push(n);
+      else if (n.nodeType === 3 && n.textContent.trim()) {
+        const sp = document.createElement("span"); sp.textContent = n.textContent; unidades.push(sp);
+      }
+    });
+    let cabHTML = null;
+    if (cab) { const c = document.createElement("div"); c.innerHTML = cab; mate(c); cabHTML = c.innerHTML; }
+    secs.push({ tipo, cabHTML, unidades, salto: !!salto, mismo: !!mismo });
+  };
+  add("titulo", null, "<h1>" + e.titulo + "<small>" + e.sub + "</small></h1>");
+  add("enun", null, e.enunciado, false, true);      // título y enunciado salen juntos con un clic
+  e.pasos.forEach(p => add(p.caja ? "caja" : "paso", p.caja || p.titulo, p.html, false));
+  stage.innerHTML = "";
+  /* un "tic" = un clic: cada sección es un bloque */
+  let base = 0;
+  secs.forEach(sc => {
+    const cur = sc.mismo ? base : base + 1;
+    sc.unidades = sc.unidades.map(n => ({ n, t: cur }));
+    base = cur;
+  });
+  e._T = base;
+  e._sec = secs;
+  return secs;
+}
+
+function crearCont(sc, sigue) {
+  const c = document.createElement("div");
+  c.className = "cont";
+  if (sc.tipo === "caja") {
+    c.classList.add("caja");
+    if (!sigue) c.insertAdjacentHTML("afterbegin", '<span class="titulo">' + sc.cabHTML + "</span>");
+  } else if (sc.tipo === "paso") {
+    c.classList.add("paso");
+    if (!sigue) c.insertAdjacentHTML("afterbegin", "<h4>" + sc.cabHTML + "</h4>");
+  } else if (sc.tipo === "enun") {
+    c.classList.add("caja", "enunciado");
+  }
+  if (sigue) c.classList.add("sigue");
+  return c;
+}
+
+/* una fórmula más ancha que la página se reduce hasta caber */
+function ajustar(u) {
+  u.querySelectorAll(".katex-display").forEach(d => {
+    const k = d.firstElementChild;
+    if (!k) return;
+    k.style.zoom = "";
+    if (d.scrollWidth > d.clientWidth + 2) k.style.zoom = String(Math.max(.55, d.clientWidth / d.scrollWidth * .98));
+  });
+}
+
+/* reparte las unidades en páginas del tamaño actual */
+function paginar(secs, T) {
+  const pista = $("pista");
+  pista.innerHTML = "";
+  const paginas = [], unidades = [];
+  const nueva = () => {
+    const hoja = document.createElement("div");
+    hoja.className = "hoja";
+    hoja.style.cssText = "left:" + (paginas.length * G.Sw) + "px;width:" + G.Sw + "px;height:" + G.H + "px";
+    const pag = document.createElement("div");
+    pag.className = "pag";
+    pag.style.cssText = "width:" + LW + "px;height:" + G.LH + "px;transform:scale(" + G.k + ")";
+    const cu = document.createElement("div");
+    cu.className = "cuerpo";
+    cu.style.height = (G.LH - 34 - 56) + "px";
+    const num = document.createElement("div");
+    num.className = "num"; num.textContent = paginas.length + 1;
+    pag.append(cu, num); hoja.appendChild(pag); pista.appendChild(hoja);
+    const o = { hoja, cu };
+    paginas.push(o);
+    return o;
+  };
+  let pg = nueva();
+  const desborda = () => pg.cu.scrollHeight > pg.cu.clientHeight + 1;
+  secs.forEach(sc => {
+    if (sc.salto && pg.cu.children.length) pg = nueva();
+    let cont = crearCont(sc, false), puestas = 0;
+    pg.cu.appendChild(cont);
+    /* un bloque (lo que sale con un clic) nunca se parte entre dos páginas */
+    const bloques = [];
+    sc.unidades.forEach(un => {
+      const ult = bloques[bloques.length - 1];
+      if (ult && ult[0].t === un.t) ult.push(un); else bloques.push([un]);
+    });
+    bloques.forEach(bl => {
+      bl.forEach(un => {
+        un.n.classList.add("u"); un.n.classList.remove("on");
+        cont.appendChild(un.n);
+      });
+      bl.forEach(un => ajustar(un.n));
+      if (desborda()) {
+        bl.forEach(un => cont.removeChild(un.n));
+        if (!puestas) pg.cu.removeChild(cont);
+        if (pg.cu.children.length) pg = nueva();     // página nueva solo si la actual ya tiene algo
+        cont = crearCont(sc, puestas > 0);
+        pg.cu.appendChild(cont);
+        bl.forEach(un => cont.appendChild(un.n));
+        bl.forEach(un => ajustar(un.n));
+      }
+      puestas += bl.length;
+      const pi = paginas.indexOf(pg);
+      bl.forEach(un => unidades.push({ u: un.n, cont, pag: pi, t: un.t, on: false }));
+    });
+  });
+  libro = { unidades, paginas, T };
+}
+
+/* pone al día lo que se ve según s */
+function aplicar(anim) {
+  const U = libro.unidades;
+  s = Math.max(0, Math.min(s, libro.T));
+  const conts = new Map();
+  U.forEach(o => {
+    const on = o.t <= s;
+    if (on !== o.on) {
+      o.on = on;
+      if (on) { o.u.classList.remove("rapido"); o.u.classList.add("on"); }
+      else { o.u.classList.add("rapido"); o.u.classList.remove("on"); }
+    }
+    if (on) conts.set(o.cont, true); else if (!conts.has(o.cont)) conts.set(o.cont, false);
+  });
+  conts.forEach((v, c) => {
+    if (v) { c.classList.remove("rapido"); c.classList.add("on"); }
+    else { c.classList.add("rapido"); c.classList.remove("on"); }
+  });
+  let p = 0;
+  U.forEach(o => { if (o.t <= s) p = Math.max(p, o.pag); });
+  const L = Math.max(p - 1, 0);
+  const pista = $("pista");
+  pista.classList.toggle("anim", !!anim);
+  pista.style.transform = "translateX(" + (-L * G.Sw) + "px)";
+  if (anim && L > Lprev) {
+    const h = libro.paginas[p].hoja;
+    h.classList.remove("gira"); void h.offsetWidth; h.classList.add("gira");
+    setTimeout(() => h.classList.remove("gira"), 1000);
+  }
+  Lprev = L;
+  const n = libro.T;
+  $("contador").textContent = EJERCICIOS[actual].titulo + " · " + s + " / " + n;
+  $("relleno").style.width = (n ? s / n * 100 : 0) + "%";
+  $("btnAtras").disabled = (actual === 0 && s <= 1);
+  $("btnAdelante").disabled = (actual === EJERCICIOS.length - 1 && s === n);
+}
+
+function pintarPestanas() {
+  const nav = $("pestanas");
+  nav.innerHTML = "";
+  const etiqueta = t => { const sp = document.createElement("span"); sp.textContent = t; sp.style.cssText = "align-self:center;font-size:.8rem;color:#888;white-space:nowrap"; return sp; };
+  EJERCICIOS.forEach((e, i) => {
+    if (i === 0) nav.appendChild(etiqueta("Simple"));
+    if (i === 4) { const sep = document.createElement("span"); sep.className = "sep"; nav.appendChild(sep); nav.appendChild(etiqueta("Compuesto")); }
+    const b = document.createElement("button");
+    b.textContent = e.tab;
+    b.title = e.titulo + " · " + e.sub.replace(/\$/g, "");
+    b.setAttribute("aria-selected", i === actual);
+    b.onclick = ev => { ev.stopPropagation(); cargar(i, false); };
+    nav.appendChild(b);
+  });
+  const sel = nav.querySelector('[aria-selected="true"]');
+  if (sel) sel.scrollIntoView({ inline: "center", block: "nearest" });
+}
+
+function construir() {
+  geometria();
+  const e = EJERCICIOS[actual];
+  const secs = extraer(e);
+  paginar(secs, e._T);
+}
+
+async function cargar(i, alFinal) {
+  const lib = $("libro");
+  lib.classList.add("fuera");
+  await new Promise(r => setTimeout(r, 200));
+  actual = i;
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  construir();
+  s = alFinal ? libro.T : 1;          // al abrir un ejercicio ya se ve el enunciado
+  Lprev = 0;
+  pintarPestanas();
+  aplicar(false);
+  lib.classList.remove("fuera");
+}
+
+function avanzar() {
+  if (s < libro.T) { s++; aplicar(true); }
+  else if (actual < EJERCICIOS.length - 1) cargar(actual + 1, false);
+}
+function retroceder() {
+  if (s > 1) { s--; aplicar(true); }
+  else if (actual > 0) cargar(actual - 1, true);
+}
+
+/* ---------------------------------------------------------------------
+   SUBRAYADOR de los datos del enunciado
+   - al pasar el ratón por un dato se colorea con su color
+   - doble clic: queda fijado, como con un rotulador; otro doble clic lo quita
+   - en pantallas táctiles: un toque lo colorea y un doble toque lo fija
+   --------------------------------------------------------------------- */
+const frDe = ev => (ev.target && ev.target.closest) ? ev.target.closest(".fr") : null;
+const grupoDe = fr => {
+  const cont = fr.closest(".enunciado");
+  return cont ? cont.querySelectorAll('.fr[data-g="' + fr.dataset.g + '"]') : [fr];
+};
+function alternarFija(fr) {
+  const poner = !fr.classList.contains("fija");
+  grupoDe(fr).forEach(n => n.classList.toggle("fija", poner));
+}
+let tipoPuntero = "mouse", ultimoToque = { el: null, t: 0 };
+$("libro").addEventListener("mouseover", ev => {
+  const fr = frDe(ev);
+  if (fr) grupoDe(fr).forEach(n => n.classList.add("hov"));
+});
+$("libro").addEventListener("mouseout", ev => {
+  const fr = frDe(ev);
+  if (!fr) return;
+  const a = ev.relatedTarget && ev.relatedTarget.closest ? ev.relatedTarget.closest(".fr") : null;
+  if (a && a.dataset.g === fr.dataset.g && a.closest(".enunciado") === fr.closest(".enunciado")) return;
+  grupoDe(fr).forEach(n => n.classList.remove("hov"));
+});
+$("libro").addEventListener("pointerdown", ev => { tipoPuntero = ev.pointerType || "mouse"; }, true);
+$("libro").addEventListener("dblclick", ev => {
+  const fr = frDe(ev);
+  if (!fr) return;
+  ev.preventDefault();
+  if (tipoPuntero === "mouse") alternarFija(fr);
+});
+$("libro").addEventListener("pointerup", ev => {
+  if (ev.pointerType === "mouse") return;
+  const fr = frDe(ev);
+  if (!fr) return;
+  const ahora = Date.now();
+  if (ultimoToque.el === fr && ahora - ultimoToque.t < 400) {
+    alternarFija(fr);
+    ultimoToque = { el: null, t: 0 };
+  } else {
+    document.querySelectorAll(".fr.hov").forEach(n => n.classList.remove("hov"));
+    grupoDe(fr).forEach(n => n.classList.add("hov"));
+    ultimoToque = { el: fr, t: ahora };
+  }
+});
+$("btnBorrar").onclick = ev => {
+  ev.stopPropagation();
+  document.querySelectorAll(".fr.fija, .fr.hov").forEach(n => n.classList.remove("fija", "hov"));
+};
+
+/* clic: tercio izquierdo = atrás; resto = adelante (sobre un dato del enunciado no avanza) */
+$("libro").addEventListener("click", ev => {
+  if (frDe(ev)) return;
+  if (String(window.getSelection())) return;
+  if (ev.clientX < window.innerWidth / 3) retroceder(); else avanzar();
+});
+$("btnAtras").onclick = ev => { ev.stopPropagation(); retroceder(); };
+$("btnAdelante").onclick = ev => { ev.stopPropagation(); avanzar(); };
+$("tira").onclick = ev => {
+  ev.stopPropagation();
+  const r = $("tira").getBoundingClientRect();
+  s = Math.max(1, Math.round((ev.clientX - r.left) / r.width * libro.T));
+  aplicar(true);
+};
+document.addEventListener("keydown", ev => {
+  if (["ArrowRight", "PageDown", " ", "Enter"].includes(ev.key)) { ev.preventDefault(); avanzar(); }
+  else if (["ArrowLeft", "PageUp", "Backspace"].includes(ev.key)) { ev.preventDefault(); retroceder(); }
+  else if (ev.key === "Home") { s = 1; aplicar(true); }
+  else if (ev.key === "End") { s = libro.T; aplicar(true); }
+});
+let tRes = null;
+window.addEventListener("resize", () => {
+  clearTimeout(tRes);
+  tRes = setTimeout(() => { if (libro) { construir(); Lprev = 0; aplicar(false); } }, 150);
+});
+
+window.addEventListener("load", () => cargar(0, false));
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", () => {
+  clearTimeout(tRes);
+  tRes = setTimeout(() => { if (libro) { construir(); aplicar(false); } }, 60);
+});
+</script>
+</body>
+</html>
