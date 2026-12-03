@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Programación lineal · Método gráfico</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+  :root{
+    --texto:#111; --verde-fondo:#E5FFE5; --verde-borde:#80FF80; --verde-titulo:#5CD65C;
+    --azul:#1414E6; --rojo:#E01E1E; --gris:#666; --nar:#E67E22;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;overflow:hidden}
+  body{margin:0;color:var(--texto);background:#fff;
+    font-family:"Latin Modern Roman","CMU Serif","Computer Modern Serif","Palatino Linotype",Palatino,Georgia,serif;
+    font-size:19px;line-height:1.5;-webkit-tap-highlight-color:transparent}
+
+  /* barra superior */
+  .barra-sup{position:fixed;top:0;left:0;right:0;height:46px;z-index:5;background:#fff;border-bottom:1px solid #ddd;
+    padding:0 14px;display:flex;gap:14px;align-items:center;font-size:.85rem;color:var(--gris)}
+  .barra-sup .tit{font-weight:bold;color:#333;white-space:nowrap}
+  .barra-sup .ayuda{white-space:nowrap;font-size:.8rem;color:#888}
+  @media (max-width:1100px){.barra-sup .ayuda{display:none}}
+  .pestanas{display:flex;gap:6px;margin-left:auto}
+  .pestanas button{font:inherit;font-size:.85rem;padding:3px 12px;border-radius:999px;cursor:pointer;white-space:nowrap;
+    background:#fff;border:1.5px solid #333;color:#333}
+  .pestanas button[aria-selected="true"]{background:#333;color:#fff}
+
+  /* barra inferior */
+  .progreso{position:fixed;left:0;right:0;bottom:0;height:52px;z-index:5;background:#fff;border-top:1px solid #ddd;
+    display:flex;align-items:center;gap:14px;padding:0 14px;font-size:.85rem;color:var(--gris)}
+  .progreso .tira{flex:1;height:10px;background:#e8e8e8;border-radius:5px;overflow:hidden;cursor:pointer}
+  .progreso .tira i{display:block;height:100%;background:#2e9e2e;transition:width .35s ease}
+  .progreso .nav{font:inherit;font-size:1.5rem;line-height:1;width:64px;height:38px;border-radius:10px;cursor:pointer;
+    background:#fff;border:2px solid #2e9e2e;color:#2e9e2e}
+  .progreso .nav:active{background:#2e9e2e;color:#fff}
+  .progreso .nav:disabled{opacity:.3;cursor:default}
+  #contador{min-width:9.5em;text-align:right;white-space:nowrap}
+
+  /* el libro: dos páginas */
+  #libro{position:fixed;left:0;right:0;top:46px;bottom:52px;display:flex;transition:opacity .25s ease}
+  #libro.fuera{opacity:0}
+  .pag{flex:1 1 50%;min-width:0;position:relative}
+  #izq{overflow-y:auto;padding:24px 38px 40px;cursor:pointer;scrollbar-width:thin}
+  #der{display:flex;flex-direction:column;padding:12px 26px 10px;gap:8px}
+  #lomo{width:0;border-left:1px solid #c9c9c9;margin:14px 0}
+
+  h1{margin:0 0 6px;font-size:2rem;line-height:1.2}
+  h4{margin:14px 0 4px;font-size:1.15rem}
+  .u{opacity:0;clip-path:inset(-40px 100% -40px -40px);transition:opacity .25s ease,clip-path .85s ease}
+  .u.on{opacity:1;clip-path:inset(-40px -40px -40px -40px)}
+  .u.rapido{transition:none}
+  .u:not(.on){display:none}
+
+  /* cajas verdes */
+  .caja{position:relative;background:var(--verde-fondo);border:1.5px solid var(--verde-borde);
+    border-radius:8px;padding:18px 18px 8px;margin:24px 0 12px}
+  .caja>.titulo{position:absolute;top:-13px;left:12px;background:var(--verde-titulo);color:#fff;
+    font-weight:bold;padding:1px 12px;border-radius:5px;font-size:.92rem}
+  .caja.enunciado{color:var(--azul);margin-top:6px;padding-top:12px}
+  .caja p{margin:.3em 0 .5em}
+  .paso p{margin:.3em 0 .45em}
+  b.res{color:var(--rojo)}
+  .nar{color:var(--nar);font-weight:bold}
+  .katex-display{margin:.5em 0;overflow-x:auto;overflow-y:hidden}
+
+  /* página derecha: gráfico y deslizador */
+  #grafico{flex:1 1 auto;min-height:0;width:100%;-webkit-user-select:none;user-select:none}
+  #panel{flex:0 0 auto;transition:opacity .3s ease}
+  #panel.oculto{opacity:0;pointer-events:none}
+  .fila{display:flex;align-items:center;gap:10px}
+  .fila .ecu{min-width:11em;font-size:1.15rem;text-align:center}
+  input[type=range]{flex:1;accent-color:var(--nar);height:34px;cursor:pointer}
+  .botones{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:4px 0 6px}
+  .botones button{font:inherit;font-size:.85rem;padding:3px 12px;border-radius:999px;cursor:pointer;
+    background:#fff;border:1.5px solid #333;color:#333}
+  .botones button.act{background:#333;color:#fff}
+  .lectura{background:var(--verde-fondo);border:1.5px solid var(--verde-borde);border-radius:8px;padding:6px 14px;
+    font-size:1rem;min-height:5.6em}
+  .lectura p{margin:.15em 0}
+  .lectura .estado{color:var(--gris)}
+  .lectura .estado.opt{color:var(--rojo);font-weight:bold}
+</style>
+</head>
+<body>
+<div class="barra-sup">
+  <span class="tit">Programación lineal · Método gráfico</span>
+  <span class="ayuda">Clic en la página izquierda para avanzar · el deslizador se para en los vértices</span>
+  <nav class="pestanas" id="pestanas"></nav>
+</div>
+
+<div id="libro">
+  <div class="pag" id="izq"></div>
+  <div id="lomo"></div>
+  <div class="pag" id="der">
+    <svg id="grafico"></svg>
+    <div id="panel" class="oculto">
+      <div class="fila">
+        <span class="ecu" id="ecu"></span>
+        <input type="range" id="rango" step="0.001">
+      </div>
+      <div class="botones" id="botones"></div>
+      <div class="lectura" id="lectura"></div>
+    </div>
+  </div>
+</div>
+
+<div class="progreso">
+  <button class="nav" id="btnAtras" title="Retroceder (←)">‹</button>
+  <button class="nav" id="btnAdelante" title="Avanzar (→)">›</button>
+  <div class="tira" id="tira"><i id="relleno"></i></div>
+  <span id="contador"></span>
+</div>
+
+<script>
+const NAR = "#E67E22";
+const sis = filas => '\\left\\{\\begin{array}{l}' + filas.join('\\\\') + '\\end{array}\\right.';
+
+/* =====================================================================
+   PROBLEMAS
+   Cada paso sale con un clic. "capa" indica qué se dibuja en el gráfico
+   a partir de ese paso; "irA" coloca la recta en ese vértice.
+   ===================================================================== */
+const PROBLEMAS = [
+  {
+    titulo: "Problema 1", pest: "P. 1 · Maximizar", tipo: "max", c1: 2, c2: 1,
+    recta: "y=-2x",
+    enunciado: String.raw`<p>Maximiza la función objetivo $f(x,y)=2x+y$ sujeta a las restricciones:</p>
+      $$\left\{\begin{array}{l}x+2y\le 10\\ x+y\le 7\\ x\le 5\\ x\ge0,\;\;y\ge0\end{array}\right.$$`,
+    restr: [
+      {a:1,b:2,c:10, txt:"x + 2y = 10", lab:[6.3,2.6]},
+      {a:1,b:1,c:7,  txt:"x + y = 7",   lab:[1.4,6.4]},
+      {a:1,b:0,c:5,  txt:"x = 5",       lab:[5.15,13.3]}
+    ],
+    vert: [ {n:"A",p:[0,0]}, {n:"B",p:[5,0]}, {n:"C",p:[5,2]}, {n:"D",p:[4,3]}, {n:"E",p:[0,5]} ],
+    caja: {x0:-2, x1:9, y0:-1, y1:14},
+    aMin: -1, aMax: 14,
+    nivel0: {txt:"y = −2x", pos:[0.55,-0.7]},
+    pasos: [
+      { titulo: "Representamos las restricciones", capa: "rectas",
+        html: String.raw`<p>Dibujamos las rectas frontera:</p>
+          $$x+2y=10\qquad x+y=7\qquad x=5$$
+          <p>Probamos el punto $(0,0)$: $\;0\le10,\;\;0\le7,\;\;0\le5\;$ ✓. La región está del lado del origen y, como $x\ge0,\;y\ge0$, en el primer cuadrante.</p>` },
+      { titulo: "Región factible y vértices", capa: "region",
+        html: String.raw`<p>Los vértices son los puntos de corte de las rectas frontera:</p>
+          $$A(0,0)\qquad B(5,0)$$
+          $$C:\;${sis(['x=5','x+y=7'])}\;\Rightarrow\;y=2\qquad C(5,2)$$
+          $$D:\;${sis(['x+y=7','x+2y=10'])}\;\Rightarrow\;\text{restando: }y=3,\;x=4\qquad D(4,3)$$
+          $$E:\;${sis(['x=0','x+2y=10'])}\;\Rightarrow\;y=5\qquad E(0,5)$$` },
+      { titulo: "Despejamos $y$ en la función objetivo", capa: ["nivel0","movil"],
+        html: String.raw`<p>Igualamos la función objetivo a cero y despejamos $y$:</p>
+          $$2x+y=0\;\Rightarrow\;y=-2x$$
+          <p>Las rectas de nivel son paralelas a ella:</p>
+          $$2x+y=\color{${NAR}}{a}\;\Rightarrow\;y=-2x+\color{${NAR}}{a}$$` },
+      { caja: "Solución", irA: "C",
+        html: String.raw`<p>La recta sale de la región por $C(5,2)$. En el eje $Y$ marca $\color{${NAR}}{f=12}$ y, sustituyendo:</p>
+          $$f(5,2)=2\cdot5+2=12$$
+          <p><b class="res">El máximo es 12 y se alcanza en C(5, 2).</b></p>` },
+      { titulo: "Comprobación en los vértices",
+        html: String.raw`<p>$f(0,0)=2\cdot0+0=0$</p>
+          <p>$f(5,0)=2\cdot5+0=10$</p>
+          <p>$f(5,2)=2\cdot5+2=\color{#E01E1E}{12}$ &nbsp;← máximo</p>
+          <p>$f(4,3)=2\cdot4+3=11$</p>
+          <p>$f(0,5)=2\cdot0+5=5$</p>` }
+    ]
+  },
+  {
+    titulo: "Problema 2", pest: "P. 2 · Minimizar", tipo: "min", c1: 1, c2: 30,
+    recta: "y=-\\dfrac{x}{30}",
+    enunciado: String.raw`<p>Minimiza la función objetivo $f(x,y)=x+30y$ sujeta a las restricciones:</p>
+      $$\left\{\begin{array}{l}x+y\ge 5\\ x\le 8\\ 1\le y\le 6\\ x\ge0\end{array}\right.$$`,
+    restr: [
+      {a:1,b:1,c:5, txt:"x + y = 5", lab:[0.3,2.5]},
+      {a:1,b:0,c:8, txt:"x = 8",     lab:[8.15,7.6]},
+      {a:0,b:1,c:6, txt:"y = 6",     lab:[9.75,6.25]},
+      {a:0,b:1,c:1, txt:"y = 1",     lab:[9.3,1.2]}
+    ],
+    vert: [ {n:"A",p:[4,1]}, {n:"B",p:[8,1]}, {n:"C",p:[8,6]}, {n:"D",p:[0,6]}, {n:"E",p:[0,5]} ],
+    caja: {x0:-3, x1:11, y0:-1, y1:8},
+    aMin: 0, aMax: 7,
+    nivel0: {txt:"y = −x/30", pos:[6.3,-0.8]},
+    pasos: [
+      { titulo: "Representamos las restricciones", capa: "rectas",
+        html: String.raw`<p>Dibujamos las rectas frontera:</p>
+          $$x+y=5\qquad x=8\qquad y=1\qquad y=6$$
+          <p>Probamos el punto $(0,0)$ en $x+y\ge5$: $\;0\ge5\;$ ✗. La región está del otro lado de la recta $x+y=5$, entre $y=1$ e $y=6$ y entre $x=0$ y $x=8$.</p>` },
+      { titulo: "Región factible y vértices", capa: "region",
+        html: String.raw`<p>Los vértices son los puntos de corte de las rectas frontera:</p>
+          $$A:\;${sis(['y=1','x+y=5'])}\;\Rightarrow\;x=4\qquad A(4,1)$$
+          $$B(8,1)\qquad C(8,6)\qquad D(0,6)$$
+          $$E:\;${sis(['x=0','x+y=5'])}\;\Rightarrow\;y=5\qquad E(0,5)$$` },
+      { titulo: "Despejamos $y$ en la función objetivo", capa: ["nivel0","movil"],
+        html: String.raw`<p>Igualamos la función objetivo a cero y despejamos $y$:</p>
+          $$x+30y=0\;\Rightarrow\;30y=-x\;\Rightarrow\;y=-\dfrac{x}{30}$$
+          <p>Las rectas de nivel son paralelas a ella (casi horizontales):</p>
+          $$x+30y=\color{${NAR}}{k}$$` },
+      { caja: "Solución", irA: "A",
+        html: String.raw`<p>El primer punto que toca la recta es $A(4,1)$. En el eje $Y$ marca $\color{${NAR}}{f=34}$ y, sustituyendo:</p>
+          $$f(4,1)=4+30\cdot1=34$$
+          <p><b class="res">El mínimo es 34 y se alcanza en A(4, 1).</b></p>` },
+      { titulo: "Comprobación en los vértices",
+        html: String.raw`<p>$f(4,1)=4+30\cdot1=\color{#E01E1E}{34}$ &nbsp;← mínimo</p>
+          <p>$f(8,1)=8+30\cdot1=38$</p>
+          <p>$f(8,6)=8+30\cdot6=188$</p>
+          <p>$f(0,6)=0+30\cdot6=180$</p>
+          <p>$f(0,5)=0+30\cdot5=150$</p>` }
+    ]
+  }
+];
+
+/* ===================================================================== */
+const $ = id => document.getElementById(id);
+const OPC = { delimiters:[{left:"$$",right:"$$",display:true},{left:"$",right:"$",display:false}], throwOnError:false, strict:false };
+const tex = s => katex.renderToString(s, {throwOnError:false, strict:false});
+function mcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b];}return a||1;}
+function fracPar(n,d){const g=mcd(n,d);n/=g;d/=g;if(d<0){n=-n;d=-d;}return [n,d];}
+const dec = v => Math.abs(v-Math.round(v))<1e-9 ? String(Math.round(v)) : v.toFixed(2);
+const decTex = v => dec(v).replace(".", "{,}");
+const decTxt = v => dec(v).replace(".", ",");
+const NS = "http://www.w3.org/2000/svg";
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+
+let actual = 0, s = 1, T = 1, P = null, A = 0;
+let G = {};           // elementos del gráfico
+let vals = [], tol = 0.1, animando = false, raf = null;
+
+/* ---------------- página izquierda ---------------- */
+function construirIzq(){
+  const iz = $("izq");
+  let h = `<div class="u" data-t="1"><h1>${P.titulo}</h1><div class="caja enunciado">${P.enunciado}</div></div>`;
+  P.pasos.forEach((p,i) => {
+    const t = i + 2;
+    h += p.caja
+      ? `<div class="u caja" data-t="${t}"><span class="titulo">${p.caja}</span>${p.html}</div>`
+      : `<div class="u paso" data-t="${t}"><h4>${p.titulo}</h4>${p.html}</div>`;
+  });
+  iz.innerHTML = h;
+  renderMathInElement(iz, OPC);
+  T = P.pasos.length + 1;
+}
+
+/* ---------------- página derecha: gráfico ---------------- */
+function construirDer(){
+  P.vert.forEach(v => {
+    const k = P.c1*v.p[0] + P.c2*v.p[1];
+    v.f = k; v.a = k/P.c2; v.fr = fracPar(k, P.c2);
+  });
+  const fs = P.vert.map(v=>v.f);
+  P.fopt = P.tipo==="max" ? Math.max(...fs) : Math.min(...fs);
+  P.aLo = Math.min(...P.vert.map(v=>v.a)); P.aHi = Math.max(...P.vert.map(v=>v.a));
+  P.aOpt = P.tipo==="max" ? P.aHi : P.aLo;
+  vals = [...new Set(P.vert.map(v=>v.a))].sort((p,q)=>p-q);
+  let gap = Infinity; for(let i=1;i<vals.length;i++) gap = Math.min(gap, vals[i]-vals[i-1]);
+  tol = Math.min(0.015*(P.aMax-P.aMin), 0.45*gap);
+
+  const C = P.caja, sc = 40, m = 26;
+  const W = 2*m + (C.x1-C.x0)*sc, H = 2*m + (C.y1-C.y0)*sc;
+  const X = x => m + (x-C.x0)*sc, Y = y => H - m - (y-C.y0)*sc;
+  G = {X, Y};
+  const svg = $("grafico"); svg.innerHTML = "";
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const defs = el("defs",{},svg);
+  const cp = el("clipPath",{id:"recorte"},defs);
+  el("rect",{x:X(C.x0),y:Y(C.y1),width:(C.x1-C.x0)*sc,height:(C.y1-C.y0)*sc},cp);
+  const mk = el("marker",{id:"flecha",markerWidth:10,markerHeight:10,refX:8,refY:5,orient:"auto"},defs);
+  el("path",{d:"M0,0 L10,5 L0,10 z",fill:"#111"},mk);
+  const fuente = 'font-family:"Latin Modern Roman","CMU Serif",Georgia,serif';
+  const halo = "paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round";
+
+  // cuadrícula y ejes
+  const g0 = el("g",{style:fuente},svg);
+  for(let x=Math.ceil(C.x0);x<=C.x1;x++){
+    el("line",{x1:X(x),y1:Y(C.y0),x2:X(x),y2:Y(C.y1),stroke:"#eee"},g0);
+    if(x) el("text",{x:X(x),y:Y(0)+17,"text-anchor":"middle","font-size":14,fill:"#555"},g0).textContent = x;
+  }
+  for(let y=Math.ceil(C.y0);y<=C.y1;y++){
+    el("line",{x1:X(C.x0),y1:Y(y),x2:X(C.x1),y2:Y(y),stroke:"#eee"},g0);
+    if(y) el("text",{x:X(0)-7,y:Y(y)+5,"text-anchor":"end","font-size":14,fill:"#555"},g0).textContent = y;
+  }
+  el("text",{x:X(0)-7,y:Y(0)+17,"text-anchor":"end","font-size":14,fill:"#555"},g0).textContent = "0";
+  el("line",{x1:X(C.x0),y1:Y(0),x2:X(C.x1)+8,y2:Y(0),stroke:"#111","stroke-width":1.6,"marker-end":"url(#flecha)"},g0);
+  el("line",{x1:X(0),y1:Y(C.y0),x2:X(0),y2:Y(C.y1)-8,stroke:"#111","stroke-width":1.6,"marker-end":"url(#flecha)"},g0);
+  el("text",{x:X(C.x1)-2,y:Y(0)-8,"font-size":18,"font-style":"italic"},g0).textContent = "x";
+  el("text",{x:X(0)+9,y:Y(C.y1)+6,"font-size":18,"font-style":"italic"},g0).textContent = "y";
+
+  // capa: región factible (va debajo de las rectas)
+  G.region = el("g",{opacity:0},svg);
+  el("polygon",{points:P.vert.map(v=>`${X(v.p[0])},${Y(v.p[1])}`).join(" "),
+    fill:"#E5FFE5",stroke:"#2e9e2e","stroke-width":2.5},G.region);
+
+  // capa: rectas de las restricciones
+  G.rectas = el("g",{opacity:0,style:fuente},svg);
+  const gr = el("g",{"clip-path":"url(#recorte)"},G.rectas);
+  P.restr.forEach(r => {
+    let x1,y1,x2,y2;
+    if(r.b===0){x1=x2=r.c/r.a;y1=C.y0;y2=C.y1;}
+    else{x1=C.x0;x2=C.x1;y1=(r.c-r.a*x1)/r.b;y2=(r.c-r.a*x2)/r.b;}
+    el("line",{x1:X(x1),y1:Y(y1),x2:X(x2),y2:Y(y2),stroke:"#333","stroke-width":1.5},gr);
+    el("text",{x:X(r.lab[0]),y:Y(r.lab[1]),"font-size":16,"font-style":"italic",fill:"#333",style:halo},G.rectas).textContent = r.txt;
+  });
+
+  // capa: recta de nivel 0
+  const pend = -P.c1/P.c2;
+  const linea = a => ({x1:X(C.x0),y1:Y(pend*C.x0+a),x2:X(C.x1),y2:Y(pend*C.x1+a)});
+  G.linea = linea;
+  G.nivel0 = el("g",{opacity:0,style:fuente},svg);
+  el("line",{...linea(0),stroke:"#888","stroke-width":2,"stroke-dasharray":"5 5","clip-path":"url(#recorte)"},G.nivel0);
+  el("text",{x:X(P.nivel0.pos[0]),y:Y(P.nivel0.pos[1]),"font-size":15,"font-style":"italic",fill:"#666",style:halo},G.nivel0).textContent = P.nivel0.txt;
+
+  // capa: recta móvil, segmento y corte con el eje Y
+  G.movil = el("g",{opacity:0,style:fuente},svg);
+  G.recta = el("line",{stroke:NAR,"stroke-width":3,"stroke-dasharray":"10 6","clip-path":"url(#recorte)"},G.movil);
+  G.seg = el("line",{stroke:"#2e9e2e","stroke-width":7,"stroke-linecap":"round",opacity:.8},G.movil);
+  G.corte = el("circle",{r:7,fill:NAR,stroke:"#fff","stroke-width":2},G.movil);
+  G.corteTxt = el("text",{"text-anchor":"end","font-size":17,"font-weight":"bold",fill:NAR,style:halo},G.movil);
+  G.corteTxt2 = el("text",{"text-anchor":"end","font-size":15,"font-weight":"bold",fill:NAR,style:halo},G.movil);
+
+  // vértices (aparecen con la región)
+  const cx = P.vert.reduce((t,v)=>t+v.p[0],0)/P.vert.length, cy = P.vert.reduce((t,v)=>t+v.p[1],0)/P.vert.length;
+  P.vert.forEach(v => {
+    v.circ = el("circle",{cx:X(v.p[0]),cy:Y(v.p[1]),r:6,fill:"#111",stroke:"#fff","stroke-width":2},G.region);
+    let dx=v.p[0]-cx, dy=v.p[1]-cy; const L=Math.hypot(dx,dy)||1; dx/=L; dy/=L;
+    v.lab = el("text",{x:X(v.p[0])+dx*24+(dx>0?8:-8),y:Y(v.p[1])-dy*22+6,"text-anchor":"middle","font-size":17,fill:"#111",style:fuente+";"+halo},G.region);
+    v.lab.textContent = `${v.n}(${v.p[0]}, ${v.p[1]})`;
+  });
+
+  // panel
+  const rg = $("rango");
+  rg.min = P.aMin; rg.max = P.aMax;
+  const bot = $("botones");
+  bot.innerHTML = `<button id="bPrev">◀ vértice</button><button id="bPlay">▶ Animar</button><button id="bNext">vértice ▶</button>` +
+    P.vert.slice().sort((u,w)=>u.a-w.a).map(v=>`<button data-v="${v.n}">${v.n}</button>`).join("");
+  $("bPrev").onclick = () => { parar(); const v=[...vals].reverse().find(x=>x<A-1e-9); if(v!==undefined) fijar(v); };
+  $("bNext").onclick = () => { parar(); const v=vals.find(x=>x>A+1e-9); if(v!==undefined) fijar(v); };
+  $("bPlay").onclick = animar;
+  bot.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { parar(); fijar(P.vert.find(v=>v.n===b.dataset.v).a); });
+  fijar(P.aMin);
+}
+
+/* ---------------- recta de nivel ---------------- */
+function aTex(a, v){ return v ? (v.fr[1]===1 ? String(v.fr[0]) : `\\tfrac{${Math.abs(v.fr[0])}}{${v.fr[1]}}`) : decTex(Math.abs(a)); }
+function aTxt(a, v){ return v ? (v.fr[1]===1 ? String(v.fr[0]) : `${v.fr[0]}/${v.fr[1]}`) : decTxt(a); }
+const termino = (c, x) => c===1 ? `${x}` : `${c}\\cdot ${x}`;
+
+function interseccion(a){
+  const g = v => P.c1*v.p[0] + P.c2*v.p[1] - P.c2*a, pts = [], n = P.vert.length;
+  for(let i=0;i<n;i++){
+    const u=P.vert[i], w=P.vert[(i+1)%n], gu=g(u), gw=g(w);
+    if(Math.abs(gu)<1e-9) pts.push(u.p);
+    if(gu*gw<0){const t=gu/(gu-gw); pts.push([u.p[0]+t*(w.p[0]-u.p[0]), u.p[1]+t*(w.p[1]-u.p[1])]);}
+  }
+  return pts;
+}
+
+function dibujar(a){
+  A = a;
+  const {X, Y} = G;
+  const v = P.vert.find(w => Math.abs(w.a-a) < 1e-9);
+  const L = G.linea(a); for(const k in L) G.recta.setAttribute(k, L[k]);
+
+  // corte con el eje Y
+  const enCaja = a >= P.caja.y0 && a <= P.caja.y1;
+  G.corte.style.display = G.corteTxt.style.display = G.corteTxt2.style.display = enCaja ? "" : "none";
+  G.corte.setAttribute("cx", X(0)); G.corte.setAttribute("cy", Y(a));
+  G.corteTxt.setAttribute("x", X(0)-14); G.corteTxt.setAttribute("y", Y(a)-9);
+  G.corteTxt.textContent = `f = ${v ? v.f : decTxt(P.c2*a)}`;
+  G.corteTxt2.setAttribute("x", X(0)-30); G.corteTxt2.setAttribute("y", Y(a)+14);
+  G.corteTxt2.textContent = "";
+
+  // segmento de la región sobre la recta
+  const pts = interseccion(a);
+  if(pts.length >= 2){
+    let p=pts[0], q=pts[0];
+    for(const r of pts){ if(r[0]<p[0]) p=r; if(r[0]>q[0]) q=r; }
+    G.seg.setAttribute("x1",X(p[0])); G.seg.setAttribute("y1",Y(p[1]));
+    G.seg.setAttribute("x2",X(q[0])); G.seg.setAttribute("y2",Y(q[1]));
+    G.seg.style.display = Math.hypot(p[0]-q[0],p[1]-q[1]) > 1e-6 ? "" : "none";
+  } else G.seg.style.display = "none";
+
+  // vértices
+  const esOpt = v && Math.abs(v.a-P.aOpt) < 1e-9;
+  P.vert.forEach(w => {
+    const toca = w===v, opt = toca && esOpt;
+    w.circ.setAttribute("r", toca ? 10 : 6);
+    w.circ.setAttribute("fill", opt ? "#E01E1E" : toca ? NAR : "#111");
+    w.lab.setAttribute("fill", opt ? "#E01E1E" : "#111");
+    w.lab.setAttribute("font-weight", toca ? "bold" : "normal");
+  });
+  document.querySelectorAll("#botones [data-v]").forEach(b => b.classList.toggle("act", !!v && b.dataset.v===v.n));
+
+  // ecuación y lectura
+  const sg = a < 0 ? "-" : "+";
+  const fv = v ? v.f : P.c2*a;
+  $("ecu").innerHTML = P.c2===1 ? tex(`${P.recta}\\color{${NAR}}{${sg}${aTex(a,v)}}`)
+                                : tex(`x+30y=\\color{${NAR}}{${decTex(fv)}}`);
+  let l1 = `En el eje $Y$: $\\;\\color{${NAR}}{f=${decTex(fv)}}$`;
+  let l2 = "", est = "", cls = "estado";
+  if(v){
+    l2 = `Sustituimos $${v.n}(${v.p[0]},${v.p[1]})$: $\\;f(${v.p[0]},${v.p[1]})=${termino(P.c1,v.p[0])}+${termino(P.c2,v.p[1])}=${v.f}\\;$ ✓`;
+    if(esOpt){ cls += " opt"; est = P.tipo==="max" ? `Máximo: es el último vértice que toca la recta. f = ${v.f}` : `Mínimo: es el primer vértice que toca la recta. f = ${v.f}`; }
+    else est = P.tipo==="max" ? (a<P.aOpt ? "La recta sigue cortando la región: podemos subirla más." : "") : "La recta ya cortaba la región antes: no es el mínimo.";
+  } else if(a < P.aLo-1e-9) est = "La recta todavía no toca la región factible.";
+  else if(a > P.aHi+1e-9) est = "La recta ya ha salido de la región factible.";
+  else est = `La recta corta la región: todos los puntos del segmento verde dan f = ${decTxt(fv)}.`;
+  $("lectura").innerHTML = `<p>${l1}</p>` + (l2 ? `<p>${l2}</p>` : "") + `<p class="${cls}">${est}</p>`;
+  renderMathInElement($("lectura"), OPC);
+}
+
+function fijar(a){ a = Math.max(P.aMin, Math.min(P.aMax, a)); $("rango").value = a; dibujar(a); }
+
+$("rango").addEventListener("input", () => {
+  parar();
+  let a = parseFloat($("rango").value);
+  for(const va of vals) if(Math.abs(a-va) < tol){ a = va; break; }   // se para en los vértices
+  fijar(a);
+});
+
+function parar(){ animando = false; if(raf) cancelAnimationFrame(raf); const b=$("bPlay"); if(b) b.textContent = "▶ Animar"; }
+function animar(){
+  if(animando){ parar(); return; }
+  animando = true; $("bPlay").textContent = "⏸ Pausa";
+  let a = A >= P.aMax-1e-9 ? P.aMin : A;
+  let idx = vals.findIndex(v => v > a+1e-9); if(idx<0) idx = vals.length;
+  const vel = (P.aMax-P.aMin)/10; let ult = null, pausa = 0;
+  const paso = t => {
+    if(!animando) return;
+    if(ult===null) ult = t;
+    const dt = (t-ult)/1000; ult = t;
+    if(t >= pausa){
+      let na = a + vel*dt;
+      if(idx < vals.length && na >= vals[idx]){ na = vals[idx]; idx++; pausa = t + 1800; }
+      if(na >= P.aMax){ fijar(P.aMax); parar(); return; }
+      a = na; fijar(a);
+    }
+    raf = requestAnimationFrame(paso);
+  };
+  raf = requestAnimationFrame(paso);
+}
+
+/* ---------------- avance por clics ---------------- */
+function capasHasta(t){
+  const c = new Set();
+  P.pasos.forEach((p,i) => { if(p.capa && i+2 <= t) [].concat(p.capa).forEach(k => c.add(k)); });
+  return c;
+}
+function aplicar(adelante){
+  s = Math.max(1, Math.min(s, T));
+  let ultimo = null;
+  document.querySelectorAll("#izq .u").forEach(u => {
+    const on = +u.dataset.t <= s;
+    if(on && !u.classList.contains("on")){ u.classList.toggle("rapido", !adelante); u.classList.add("on"); }
+    if(!on){ u.classList.add("rapido"); u.classList.remove("on"); }
+    if(on) ultimo = u;
+  });
+  if(adelante && ultimo) ultimo.scrollIntoView({behavior:"smooth", block:"nearest"});
+  const c = capasHasta(s);
+  G.rectas.style.opacity = c.has("rectas") ? 1 : 0;
+  G.region.style.opacity = c.has("region") ? 1 : 0;
+  G.nivel0.style.opacity = c.has("nivel0") ? 1 : 0;
+  G.movil.style.opacity = c.has("movil") ? 1 : 0;
+  $("panel").classList.toggle("oculto", !c.has("movil"));
+  const p = P.pasos[s-2];
+  if(adelante && p && p.irA){ parar(); fijar(P.vert.find(v=>v.n===p.irA).a); }
+  if(adelante && p && [].concat(p.capa||[]).includes("movil")){ parar(); fijar(P.aMin); }
+  $("contador").textContent = `${P.titulo} · ${s} / ${T}`;
+  $("relleno").style.width = (s/T*100) + "%";
+  $("btnAtras").disabled = (actual===0 && s<=1);
+  $("btnAdelante").disabled = (actual===PROBLEMAS.length-1 && s===T);
+}
+
+function pintarPestanas(){
+  const nav = $("pestanas"); nav.innerHTML = "";
+  PROBLEMAS.forEach((p,i) => {
+    const b = document.createElement("button");
+    b.textContent = p.pest; b.setAttribute("aria-selected", i===actual);
+    b.onclick = () => cargar(i, false);
+    nav.appendChild(b);
+  });
+}
+
+async function cargar(i, alFinal){
+  parar();
+  $("libro").classList.add("fuera");
+  await new Promise(r => setTimeout(r, 200));
+  actual = i; P = PROBLEMAS[i];
+  construirIzq(); construirDer();
+  s = alFinal ? T : 1;
+  pintarPestanas();
+  aplicar(false);
+  if(alFinal){ const opt = P.vert.find(v=>v.f===P.fopt); fijar(opt.a); }
+  $("izq").scrollTop = 0;
+  $("libro").classList.remove("fuera");
+}
+
+function avanzar(){ if(s < T){ s++; aplicar(true); } else if(actual < PROBLEMAS.length-1) cargar(actual+1, false); }
+function retroceder(){ if(s > 1){ s--; aplicar(false); } else if(actual > 0) cargar(actual-1, true); }
+
+$("izq").addEventListener("click", ev => { if(String(window.getSelection())) return; avanzar(); });
+$("btnAtras").onclick = retroceder;
+$("btnAdelante").onclick = avanzar;
+$("tira").onclick = ev => {
+  const r = $("tira").getBoundingClientRect();
+  const ns = Math.max(1, Math.round((ev.clientX-r.left)/r.width*T));
+  const adel = ns > s; s = ns; aplicar(adel);
+};
+document.addEventListener("keydown", ev => {
+  if(document.activeElement && document.activeElement.id === "rango") return;   // las flechas mueven el deslizador
+  if(["ArrowRight","PageDown"," ","Enter"].includes(ev.key)){ ev.preventDefault(); avanzar(); }
+  else if(["ArrowLeft","PageUp","Backspace"].includes(ev.key)){ ev.preventDefault(); retroceder(); }
+});
+
+window.addEventListener("load", () => cargar(0, false));
+</script>
+</body>
+</html>
