@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Problemas de sistemas con dos incógnitas</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+  :root{
+    --texto:#111; --verde-fondo:#E5FFE5; --verde-borde:#80FF80; --verde-titulo:#5CD65C;
+    --azul:#1414E6; --rojo:#E01E1E; --gris:#666;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;color:var(--texto);cursor:pointer;
+    font-family:"Latin Modern Roman","CMU Serif","Computer Modern Serif","Palatino Linotype",Palatino,Georgia,serif;
+    font-size:20px;line-height:1.55;-webkit-tap-highlight-color:transparent}
+
+  html,body{overflow:hidden}
+  body{background:#fff}
+
+  /* barra superior */
+  .barra-sup{position:fixed;top:0;left:0;right:0;height:46px;z-index:5;background:#fff;border-bottom:1px solid #ddd;
+    padding:0 14px;display:flex;gap:14px;align-items:center;font-size:.85rem;color:var(--gris)}
+  .barra-sup .tit{font-weight:bold;color:#333;white-space:nowrap}
+  .barra-sup .ayuda{white-space:nowrap;font-size:.8rem;color:#888}
+  @media (max-width:1100px){.barra-sup .ayuda{display:none}}
+  .barra-sup .borrar{font:inherit;font-size:.8rem;padding:3px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;
+    background:#fff;border:1.5px solid #bbb;color:#555}
+  .barra-sup .borrar:hover{border-color:#333;color:#333}
+  .pestanas{display:flex;gap:6px;margin-left:auto;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+  .pestanas::-webkit-scrollbar{display:none}
+  .pestanas button{font:inherit;font-size:.85rem;padding:3px 12px;border-radius:999px;cursor:pointer;white-space:nowrap;
+    background:#fff;border:1.5px solid #333;color:#333}
+  .pestanas button[aria-selected="true"]{background:#333;color:#fff}
+
+  /* barra inferior: botones grandes (pizarra digital) y progreso */
+  .progreso{position:fixed;left:0;right:0;bottom:0;height:52px;z-index:5;background:#fff;border-top:1px solid #ddd;
+    display:flex;align-items:center;gap:14px;padding:0 14px;font-size:.85rem;color:var(--gris)}
+  .progreso .tira{flex:1;height:10px;background:#e8e8e8;border-radius:5px;overflow:hidden;cursor:pointer}
+  .progreso .tira i{display:block;height:100%;background:#2e9e2e;transition:width .35s ease}
+  .progreso .nav{font:inherit;font-size:1.5rem;line-height:1;width:64px;height:38px;border-radius:10px;cursor:pointer;
+    background:#fff;border:2px solid #2e9e2e;color:#2e9e2e}
+  .progreso .nav:active{background:#2e9e2e;color:#fff}
+  .progreso .nav:disabled{opacity:.3;cursor:default}
+  #contador{min-width:9.5em;text-align:right;white-space:nowrap}
+
+  /* el libro: dos páginas, separadas solo por una línea fina */
+  #libro{position:fixed;left:0;right:0;top:46px;bottom:52px;overflow:hidden;background:#fff;transition:opacity .25s ease}
+  #libro.fuera{opacity:0}
+  #pista{position:absolute;left:0;top:0;height:100%;will-change:transform}
+  #pista.anim{transition:transform .9s cubic-bezier(.65,.05,.25,1)}
+  .hoja{position:absolute;top:0;padding:6px 8px}
+  .pag{position:relative;background:#fff;transform-origin:0 0;padding:30px 40px 0}
+  .pag .cuerpo{display:flow-root;overflow:hidden}
+  .pag .num{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#bbb;font-size:.8rem}
+  #lomo{position:absolute;left:50%;top:14px;bottom:14px;width:0;border-left:1px solid #c9c9c9;pointer-events:none;z-index:2}
+  .hoja.gira .pag{animation:gira .9s ease both}
+  @keyframes gira{from{opacity:0}to{opacity:1}}
+  @media (prefers-reduced-motion:reduce){#pista.anim{transition:none}.hoja.gira .pag{animation:none}}
+
+  /* lo que se va escribiendo */
+  .cont{opacity:0;transition:opacity .35s ease}
+  .cont.on{opacity:1}
+  .u{opacity:0;clip-path:inset(-40px 100% -40px -40px);transition:opacity .25s ease,clip-path .85s ease}
+  span.u{display:block}
+  .u.on{opacity:1;clip-path:inset(-40px -40px -40px -40px)}
+  .u.rapido,.cont.rapido{transition:none}
+  .cont.sigue{margin-top:0;padding-top:14px;border-top-left-radius:0;border-top-right-radius:0}
+  h1{margin:0 0 6px;font-size:2.1rem;line-height:1.2}
+  h4{margin:16px 0 6px;font-size:1.18rem}
+
+  /* cajas verdes del modelo */
+  .caja{position:relative;background:var(--verde-fondo);border:1.5px solid var(--verde-borde);
+    border-radius:8px;padding:20px 20px 10px;margin:26px 0 14px}
+  .caja>.titulo{position:absolute;top:-13px;left:12px;background:var(--verde-titulo);color:#fff;
+    font-weight:bold;padding:1px 12px;border-radius:5px;font-size:.92rem}
+  .caja.enunciado{color:var(--azul);margin-top:6px;padding-top:12px}
+  .caja p{margin:.3em 0 .5em}
+  .paso{margin:6px 0 10px}
+
+  /* frases del enunciado: subrayador (al pasar el ratón; doble clic = se queda fijado) */
+  .fr{border-radius:4px;padding:1px 1px;cursor:pointer;transition:background-color .15s ease;
+    -webkit-user-select:none;user-select:none;touch-action:manipulation;
+    -webkit-box-decoration-break:clone;box-decoration-break:clone}
+  .fr.c1{--hl:#FFE066} .fr.c2{--hl:#9BE9A8} .fr.c3{--hl:#8FD3FF}
+  .fr.c4{--hl:#FFA8D0} .fr.c5{--hl:#FFC47A} .fr.c6{--hl:#CDB4FF}
+  .fr.hov,.fr.fija{background-color:var(--hl)}
+
+  .nota{color:var(--gris);font-size:.9em}
+  b.res{color:var(--rojo)}
+  .katex-display{margin:.6em 0;overflow-x:auto;overflow-y:hidden}
+</style>
+</head>
+<body>
+<div class="barra-sup">
+  <span class="tit">Sistemas · dos incógnitas</span>
+  <span class="ayuda">Pasa el ratón por el enunciado · doble clic para fijar el subrayado</span>
+  <button class="borrar" id="btnBorrar" title="Quitar todos los subrayados fijados">Quitar subrayados</button>
+  <nav class="pestanas" id="pestanas" aria-label="Problemas"></nav>
+</div>
+<div id="libro"><div id="pista"></div><div id="lomo"></div></div>
+<div id="stage" style="position:absolute;left:-99999px;top:0;width:720px;visibility:hidden"></div>
+<div class="progreso">
+  <button class="nav" id="btnAtras" title="Retroceder (←)">‹</button>
+  <button class="nav" id="btnAdelante" title="Avanzar (→)">›</button>
+  <div class="tira" id="tira"><i id="relleno"></i></div>
+  <span id="contador"></span>
+</div>
+
+<script>
+/* ---------------------------------------------------------------------
+   Frases del enunciado y ecuaciones con el mismo color
+   fr(k, texto): frase que se subraya (las frases con el mismo k forman un grupo)
+   ce(k, tex):   la ecuación que sale de esa frase, con el mismo color de fondo
+   --------------------------------------------------------------------- */
+const HL = ['', '#FFE066', '#9BE9A8', '#8FD3FF', '#FFA8D0', '#FFC47A', '#CDB4FF'];
+const fr = (k, t) => '<span class="fr c' + k + '" data-g="' + k + '">' + t + '</span>';
+const ce = (k, tex) => '\\colorbox{' + HL[k] + '}{$\\,' + tex + '\\,$}';
+const sis = filas => '$$\\left\\{\\begin{array}{l}' + filas.join('\\\\[2mm]') + '\\end{array}\\right.$$';
+
+/* =====================================================================
+   PROBLEMAS
+   ===================================================================== */
+const EJERCICIOS = [
+
+  /* ===================== PROBLEMA 1 · reducción ===================== */
+  {
+    titulo: "Problema 1",
+    enunciado: '<p>' + fr(1, 'Seis camisetas y cinco gorras cuestan 227 euros.') + ' ' +
+      fr(2, 'Cinco camisetas y cuatro gorras cuestan 188 euros.') +
+      ' Halla el precio de una camiseta y el de una gorra.</p>',
+    pasos: [
+      { titulo: 'Planteamiento',
+        html: '<p>Sean $x$ el precio de una camiseta e $y$ el de una gorra. Cada frase del enunciado nos da una ecuación (cantidad × precio):</p>' +
+              sis([ce(1, '6x+5y=227'), ce(2, '5x+4y=188')]) },
+      { titulo: 'Método de reducción: eliminamos la $x$',
+        html: String.raw`<p>Multiplicamos la primera ecuación por $5$ y la segunda por $-6$:</p>
+          $$\left\{\begin{array}{l}30x+25y=1135\\ -30x-24y=-1128\end{array}\right.$$
+          <p>Sumamos las dos ecuaciones:</p>
+          $$y=7$$` },
+      { titulo: 'Sustituimos $y=7$ en la primera ecuación',
+        html: String.raw`$$6x+5\cdot7=227\;\Rightarrow\;6x+35=227\;\Rightarrow\;6x=192\;\Rightarrow\;x=32$$` },
+      { caja: 'Solución',
+        html: String.raw`$$x=32,\qquad y=7$$
+          <p><b class="res">Una camiseta cuesta 32 € y una gorra 7 €.</b></p>` },
+      { titulo: 'Comprobación',
+        html: String.raw`<p>$6\cdot32+5\cdot7=192+35=227$ ✓</p>
+          <p>$5\cdot32+4\cdot7=160+28=188$ ✓</p>` }
+    ]
+  },
+
+  /* ===================== PROBLEMA 2 · sustitución ===================== */
+  {
+    titulo: "Problema 2",
+    enunciado: '<p>He comprado ' + fr(2, 'un cuaderno que costaba 3 euros') + ' y ' +
+      fr(1, 'para pagarlo he utilizado nueve monedas') + ', ' +
+      fr(2, 'unas de 20 céntimos y otras de 50 céntimos') +
+      '. ¿Cuántas monedas de cada clase he utilizado?</p>',
+    pasos: [
+      { titulo: 'Planteamiento',
+        html: '<p>Sean $x$ las monedas de 20 céntimos e $y$ las de 50 céntimos. El cuaderno cuesta $3$ € $=300$ céntimos.</p>' +
+              sis([ce(1, 'x+y=9'), ce(2, '20x+50y=300')]) +
+              '<p>Dividimos la segunda ecuación entre $10$:</p>' +
+              sis([ce(1, 'x+y=9'), ce(2, '2x+5y=30')]) },
+      { titulo: 'Método de sustitución: despejamos $x$ en la primera',
+        html: String.raw`$$x=9-y$$` },
+      { titulo: 'Sustituimos en la segunda ecuación',
+        html: String.raw`$$2(9-y)+5y=30\;\Rightarrow\;18-2y+5y=30\;\Rightarrow\;3y=12\;\Rightarrow\;y=4$$` },
+      { titulo: 'Volvemos atrás',
+        html: String.raw`$$x=9-y=9-4=5$$` },
+      { caja: 'Solución',
+        html: String.raw`$$x=5,\qquad y=4$$
+          <p><b class="res">5 monedas de 20 céntimos y 4 monedas de 50 céntimos.</b></p>` },
+      { titulo: 'Comprobación',
+        html: String.raw`<p>$5+4=9$ monedas ✓</p>
+          <p>$5\cdot20+4\cdot50=100+200=300$ céntimos ✓</p>` }
+    ]
+  },
+
+  /* ===================== PROBLEMA 3 · reducción ===================== */
+  {
+    titulo: "Problema 3",
+    enunciado: '<p>En ' + fr(1, 'un examen tipo test de 30 preguntas') + ' ' +
+      fr(2, 'se obtienen 0,75 puntos por cada respuesta correcta y se restan 0,25 por cada error') +
+      '. Si un alumno ' + fr(2, 'ha sacado 10,5 puntos') +
+      ', ¿cuántos aciertos y cuántos errores ha cometido?</p>',
+    pasos: [
+      { titulo: 'Planteamiento',
+        html: '<p>Sean $x$ los aciertos e $y$ los errores.</p>' +
+              sis([ce(1, 'x+y=30'), ce(2, '0{,}75x-0{,}25y=10{,}5')]) +
+              '<p>Multiplicamos la segunda ecuación por $4$ para quitar los decimales:</p>' +
+              sis([ce(1, 'x+y=30'), ce(2, '3x-y=42')]) },
+      { titulo: 'Método de reducción: sumamos las dos ecuaciones',
+        html: String.raw`<p>La $y$ tiene coeficientes opuestos, así que al sumar se elimina:</p>
+          $$4x=72\;\Rightarrow\;x=18$$` },
+      { titulo: 'Sustituimos $x=18$ en la primera ecuación',
+        html: String.raw`$$18+y=30\;\Rightarrow\;y=12$$` },
+      { caja: 'Solución',
+        html: String.raw`$$x=18,\qquad y=12$$
+          <p><b class="res">18 aciertos y 12 errores.</b></p>` },
+      { titulo: 'Comprobación',
+        html: String.raw`<p>$18+12=30$ preguntas ✓</p>
+          <p>$0{,}75\cdot18-0{,}25\cdot12=13{,}5-3=10{,}5$ puntos ✓</p>` }
+    ]
+  },
+
+  /* ===================== PROBLEMA 4 · reducción ===================== */
+  {
+    titulo: "Problema 4",
+    enunciado: '<p>Calcula dos números ' + fr(1, 'cuya suma sea 191') + ' y ' +
+      fr(2, 'su diferencia 67') + '.</p>',
+    pasos: [
+      { titulo: 'Planteamiento',
+        html: '<p>Sean $x$ el número mayor e $y$ el menor.</p>' +
+              sis([ce(1, 'x+y=191'), ce(2, 'x-y=67')]) },
+      { titulo: 'Método de reducción: sumamos las dos ecuaciones',
+        html: String.raw`<p>Se elimina la $y$:</p>
+          $$2x=258\;\Rightarrow\;x=129$$` },
+      { titulo: 'Sustituimos $x=129$ en la primera ecuación',
+        html: String.raw`$$129+y=191\;\Rightarrow\;y=62$$` },
+      { caja: 'Solución',
+        html: String.raw`$$x=129,\qquad y=62$$
+          <p><b class="res">Los números son 129 y 62.</b></p>` },
+      { titulo: 'Comprobación',
+        html: String.raw`<p>$129+62=191$ ✓</p>
+          <p>$129-62=67$ ✓</p>` }
+    ]
+  },
+
+  /* ===================== PROBLEMA 5 · reducción ===================== */
+  {
+    titulo: "Problema 5",
+    enunciado: '<p>' + fr(1, 'La diferencia de dos números es 14') + ' y ' +
+      fr(2, 'la cuarta parte de su suma es 13') + '. Halla dichos números.</p>',
+    pasos: [
+      { titulo: 'Planteamiento',
+        html: '<p>Sean $x$ el número mayor e $y$ el menor.</p>' +
+              sis([ce(1, 'x-y=14'), ce(2, '\\dfrac{x+y}{4}=13')]) +
+              '<p>Quitamos el denominador multiplicando la segunda ecuación por $4$:</p>' +
+              sis([ce(1, 'x-y=14'), ce(2, 'x+y=52')]) },
+      { titulo: 'Método de reducción: sumamos las dos ecuaciones',
+        html: String.raw`$$2x=66\;\Rightarrow\;x=33$$` },
+      { titulo: 'Sustituimos $x=33$ en la segunda ecuación',
+        html: String.raw`$$33+y=52\;\Rightarrow\;y=19$$` },
+      { caja: 'Solución',
+        html: String.raw`$$x=33,\qquad y=19$$
+          <p><b class="res">Los números son 33 y 19.</b></p>` },
+      { titulo: 'Comprobación',
+        html: String.raw`<p>$33-19=14$ ✓</p>
+          <p>$\dfrac{33+19}{4}=\dfrac{52}{4}=13$ ✓</p>` }
+    ]
+  },
+
+  /* ===================== PROBLEMA 6 · igualación ===================== */
+  {
+    titulo: "Problema 6",
+    enunciado: '<p>Dos números ' + fr(1, 'suman 21') + '. ' +
+      fr(2, 'Si el primero lo dividimos entre 3 y le restamos la sexta parte del segundo, nos da 1') +
+      '. Halla los dos números.</p>',
+    pasos: [
+      { titulo: 'Planteamiento',
+        html: '<p>Sean $x$ el primer número e $y$ el segundo.</p>' +
+              sis([ce(1, 'x+y=21'), ce(2, '\\dfrac{x}{3}-\\dfrac{y}{6}=1')]) +
+              '<p>Multiplicamos la segunda ecuación por $6$ para quitar denominadores:</p>' +
+              sis([ce(1, 'x+y=21'), ce(2, '2x-y=6')]) },
+      { titulo: 'Método de igualación: despejamos $y$ en las dos ecuaciones',
+        html: String.raw`$$y=21-x\qquad\qquad y=2x-6$$` },
+      { titulo: 'Igualamos',
+        html: String.raw`$$21-x=2x-6\;\Rightarrow\;27=3x\;\Rightarrow\;x=9$$` },
+      { titulo: 'Volvemos atrás',
+        html: String.raw`$$y=21-x=21-9=12$$` },
+      { caja: 'Solución',
+        html: String.raw`$$x=9,\qquad y=12$$
+          <p><b class="res">Los números son 9 y 12.</b></p>` },
+      { titulo: 'Comprobación',
+        html: String.raw`<p>$9+12=21$ ✓</p>
+          <p>$\dfrac{9}{3}-\dfrac{12}{6}=3-2=1$ ✓</p>` }
+    ]
+  },
+
+  /* ===================== PROBLEMA 7 · sustitución ===================== */
+  {
+    titulo: "Problema 7",
+    enunciado: `<p>Entre María y Pedro ${fr(1, "tienen un total de 65 CD's")}. Sabemos que ` +
+      fr(2, "Pedro tiene 7 CD's más que María") + `. ¿Cuántos CD's tiene cada uno?</p>`,
+    pasos: [
+      { titulo: 'Planteamiento',
+        html: "<p>Sean $x$ los CD's de María e $y$ los de Pedro.</p>" +
+              sis([ce(1, 'x+y=65'), ce(2, 'y=x+7')]) },
+      { titulo: 'Método de sustitución: la $y$ ya está despejada',
+        html: String.raw`<p>Sustituimos $y=x+7$ en la primera ecuación:</p>
+          $$x+(x+7)=65\;\Rightarrow\;2x+7=65\;\Rightarrow\;2x=58\;\Rightarrow\;x=29$$` },
+      { titulo: 'Volvemos atrás',
+        html: String.raw`$$y=x+7=29+7=36$$` },
+      { caja: 'Solución',
+        html: String.raw`$$x=29,\qquad y=36$$
+          <p><b class="res">María tiene 29 CD's y Pedro 36.</b></p>` },
+      { titulo: 'Comprobación',
+        html: String.raw`<p>$29+36=65$ ✓</p>
+          <p>$36-29=7$ ✓</p>` }
+    ]
+  },
+
+  /* ===================== PROBLEMA 8 · sustitución ===================== */
+  {
+    titulo: "Problema 8",
+    enunciado: '<p>Calcula las dimensiones de un rectángulo ' + fr(1, 'cuyo perímetro es 80 m') +
+      ', sabiendo que ' + fr(2, 'la altura es $\\tfrac{2}{3}$ de la base') + '.</p>',
+    pasos: [
+      { titulo: 'Planteamiento',
+        html: '<p>Sean $x$ la base e $y$ la altura, en metros. El perímetro es base + altura + base + altura.</p>' +
+              sis([ce(1, '2x+2y=80'), ce(2, 'y=\\dfrac{2}{3}x')]) +
+              '<p>Dividimos la primera ecuación entre $2$:</p>' +
+              sis([ce(1, 'x+y=40'), ce(2, 'y=\\dfrac{2}{3}x')]) },
+      { titulo: 'Método de sustitución: la $y$ ya está despejada',
+        html: String.raw`<p>Sustituimos en la primera ecuación:</p>
+          $$x+\dfrac{2}{3}x=40$$
+          <p>Multiplicamos por $3$:</p>
+          $$3x+2x=120\;\Rightarrow\;5x=120\;\Rightarrow\;x=24$$` },
+      { titulo: 'Volvemos atrás',
+        html: String.raw`$$y=\dfrac{2}{3}\cdot24=16$$` },
+      { caja: 'Solución',
+        html: String.raw`$$x=24,\qquad y=16$$
+          <p><b class="res">La base mide 24 m y la altura 16 m.</b></p>` },
+      { titulo: 'Comprobación',
+        html: String.raw`<p>$2\cdot24+2\cdot16=48+32=80$ m ✓</p>
+          <p>$\dfrac{2}{3}\cdot24=16$ ✓</p>` }
+    ]
+  },
+
+  /* ===================== PROBLEMA 9 · igualación ===================== */
+  {
+    titulo: "Problema 9",
+    enunciado: '<p>Entre 3.º A y 3.º B ' + fr(1, 'hay en total 48 alumnos') + '. Se sabe que ' +
+      fr(2, 'si se pasan 8 alumnos de 3.º A a 3.º B, ambas aulas tendrán el mismo número de alumnos') +
+      '. ¿Cuántos alumnos hay en cada aula?</p>',
+    pasos: [
+      { titulo: 'Planteamiento',
+        html: '<p>Sean $x$ los alumnos de 3.º A e $y$ los de 3.º B. Al pasar 8 alumnos, A pierde 8 y B gana 8:</p>' +
+              sis([ce(1, 'x+y=48'), ce(2, 'x-8=y+8')]) },
+      { titulo: 'Método de igualación: despejamos $x$ en las dos ecuaciones',
+        html: String.raw`$$x=48-y\qquad\qquad x=y+16$$` },
+      { titulo: 'Igualamos',
+        html: String.raw`$$48-y=y+16\;\Rightarrow\;32=2y\;\Rightarrow\;y=16$$` },
+      { titulo: 'Volvemos atrás',
+        html: String.raw`$$x=y+16=16+16=32$$` },
+      { caja: 'Solución',
+        html: String.raw`$$x=32,\qquad y=16$$
+          <p><b class="res">En 3.º A hay 32 alumnos y en 3.º B hay 16.</b></p>` },
+      { titulo: 'Comprobación',
+        html: String.raw`<p>$32+16=48$ ✓</p>
+          <p>$32-8=24$ y $16+8=24$ ✓</p>` }
+    ]
+  },
+
+  /* ===================== PROBLEMA 10 · reducción ===================== */
+  {
+    titulo: "Problema 10",
+    enunciado: '<p>Tenemos dos grifos, A y B. ' +
+      fr(1, 'Si abrimos A durante 3 minutos y B durante 1 minuto, salen en total 50 litros de agua') + '. ' +
+      fr(2, 'Si abrimos A durante 1 minuto y B durante 2 minutos, salen 40 litros') +
+      '. ¿Cuántos litros de agua arroja cada grifo en un minuto?</p>',
+    pasos: [
+      { titulo: 'Planteamiento',
+        html: '<p>Sean $x$ los litros por minuto del grifo A e $y$ los del grifo B (minutos × litros por minuto):</p>' +
+              sis([ce(1, '3x+y=50'), ce(2, 'x+2y=40')]) },
+      { titulo: 'Método de reducción: eliminamos la $x$',
+        html: String.raw`<p>Multiplicamos la segunda ecuación por $-3$:</p>
+          $$\left\{\begin{array}{l}3x+y=50\\ -3x-6y=-120\end{array}\right.$$
+          <p>Sumamos las dos ecuaciones:</p>
+          $$-5y=-70\;\Rightarrow\;y=14$$` },
+      { titulo: 'Sustituimos $y=14$ en la segunda ecuación',
+        html: String.raw`$$x+2\cdot14=40\;\Rightarrow\;x=40-28=12$$` },
+      { caja: 'Solución',
+        html: String.raw`$$x=12,\qquad y=14$$
+          <p><b class="res">El grifo A arroja 12 litros por minuto y el grifo B, 14 litros por minuto.</b></p>` },
+      { titulo: 'Comprobación',
+        html: String.raw`<p>$3\cdot12+14=36+14=50$ litros ✓</p>
+          <p>$12+2\cdot14=12+28=40$ litros ✓</p>` }
+    ]
+  },
+
+  /* ===================== PROBLEMA 11 · sustitución ===================== */
+  {
+    titulo: "Problema 11",
+    enunciado: '<p>Javier dispone de ' + fr(1, 'un capital de 6500 euros') + ', del que ' +
+      fr(2, 'una parte la mete en un depósito al 5&nbsp;% anual y otra al 6&nbsp;% anual') +
+      '. Calcula ambas partes sabiendo que ' + fr(2, 'el capital acumulado al cabo de un año es de 6860 euros') + '.</p>',
+    pasos: [
+      { titulo: 'Planteamiento',
+        html: '<p>Sean $x$ los euros colocados al $5\\,\\%$ e $y$ los colocados al $6\\,\\%$. Los intereses de un año son $6860-6500=360$ euros.</p>' +
+              sis([ce(1, 'x+y=6500'), ce(2, '0{,}05x+0{,}06y=360')]) +
+              '<p>Multiplicamos la segunda ecuación por $100$:</p>' +
+              sis([ce(1, 'x+y=6500'), ce(2, '5x+6y=36000')]) },
+      { titulo: 'Método de sustitución: despejamos $x$ en la primera',
+        html: String.raw`$$x=6500-y$$` },
+      { titulo: 'Sustituimos en la segunda ecuación',
+        html: String.raw`$$5(6500-y)+6y=36000\;\Rightarrow\;32500-5y+6y=36000\;\Rightarrow\;y=3500$$` },
+      { titulo: 'Volvemos atrás',
+        html: String.raw`$$x=6500-3500=3000$$` },
+      { caja: 'Solución',
+        html: String.raw`$$x=3000,\qquad y=3500$$
+          <p><b class="res">3000 € al 5 % y 3500 € al 6 %.</b></p>` },
+      { titulo: 'Comprobación',
+        html: String.raw`<p>$3000+3500=6500$ € ✓</p>
+          <p>$0{,}05\cdot3000+0{,}06\cdot3500=150+210=360$ € de intereses, y $6500+360=6860$ € ✓</p>` }
+    ]
+  },
+
+  /* ===================== PROBLEMA 12 · igualación ===================== */
+  {
+    titulo: "Problema 12",
+    enunciado: '<p>Una empresa que fabrica jarrones recibe un encargo para un día determinado. Al planificar la producción se dan cuenta de que ' +
+      fr(1, 'si fabrican 250 jarrones al día, faltarían 150 al concluir el plazo que tienen') + '. ' +
+      fr(2, 'Si fabrican 260 jarrones diarios, entonces les sobrarían 80') +
+      '. ¿Cuántos días tienen de plazo y cuántos jarrones les encargaron?</p>',
+    pasos: [
+      { titulo: 'Planteamiento',
+        html: '<p>Sean $x$ los días de plazo e $y$ los jarrones del encargo.</p>' +
+              '<p>Si fabrican 250 al día, hacen $250x$ y les faltan 150; si fabrican 260 al día, hacen $260x$ y les sobran 80:</p>' +
+              sis([ce(1, '250x=y-150'), ce(2, '260x=y+80')]) },
+      { titulo: 'Método de igualación: despejamos $y$ en las dos ecuaciones',
+        html: String.raw`$$y=250x+150\qquad\qquad y=260x-80$$` },
+      { titulo: 'Igualamos',
+        html: String.raw`$$250x+150=260x-80\;\Rightarrow\;230=10x\;\Rightarrow\;x=23$$` },
+      { titulo: 'Volvemos atrás',
+        html: String.raw`$$y=250\cdot23+150=5750+150=5900$$` },
+      { caja: 'Solución',
+        html: String.raw`$$x=23,\qquad y=5900$$
+          <p><b class="res">Tienen 23 días de plazo y les encargaron 5900 jarrones.</b></p>` },
+      { titulo: 'Comprobación',
+        html: String.raw`<p>$250\cdot23=5750$ y $5900-5750=150$ faltan ✓</p>
+          <p>$260\cdot23=5980$ y $5980-5900=80$ sobran ✓</p>` }
+    ]
+  }
+];
+
+/* ===================================================================== */
+const OPCIONES_MATE = {
+  delimiters: [
+    {left: "$$", right: "$$", display: true},
+    {left: "$",  right: "$",  display: false}
+  ],
+  throwOnError: false,
+  strict: false
+};
+const $ = id => document.getElementById(id);
+function mate(el) { if (window.renderMathInElement) renderMathInElement(el, OPCIONES_MATE); }
+
+/* ---------------------------------------------------------------------
+   MOTOR DEL LIBRO
+   - Cada ejercicio se trocea en "unidades" (un párrafo, una fórmula...).
+     Cada clic escribe la siguiente sección.
+   - Las unidades se reparten en páginas de tamaño fijo (como un libro).
+   - Se ven dos páginas. Cuando se llena la de la derecha, pasa a ser la
+     de la izquierda y aparece una página nueva a la derecha.
+   --------------------------------------------------------------------- */
+const LW = 800;                     // ancho lógico de una página (px)
+let actual = 0;                     // ejercicio activo
+let s = 0;                          // unidades escritas
+let G = {};                         // geometría
+let libro = null;                   // {unidades, paginas}
+let Lprev = 0;
+
+function geometria() {
+  const W = $("libro").clientWidth, H = $("libro").clientHeight;
+  const Sw = W / 2, k = (Sw - 20) / LW;
+  G = { W, H, Sw, k, LH: (H - 20) / k };
+}
+
+/* trocea un ejercicio en secciones y unidades (se hace una sola vez) */
+function extraer(e) {
+  if (e._sec) return e._sec;
+  const stage = $("stage"), secs = [];
+  const add = (tipo, cab, html, salto, mismo) => {
+    const d = document.createElement("div");
+    d.innerHTML = html;
+    stage.appendChild(d);
+    mate(d);
+    const unidades = [];
+    d.childNodes.forEach(n => {
+      if (n.nodeType === 1) unidades.push(n);
+      else if (n.nodeType === 3 && n.textContent.trim()) {
+        const sp = document.createElement("span"); sp.textContent = n.textContent; unidades.push(sp);
+      }
+    });
+    let cabHTML = null;
+    if (cab) { const c = document.createElement("div"); c.innerHTML = cab; mate(c); cabHTML = c.innerHTML; }
+    secs.push({ tipo, cabHTML, unidades, salto: !!salto, mismo: !!mismo });
+  };
+  add("titulo", null, "<h1>" + e.titulo + "</h1>");
+  add("enun", null, e.enunciado, false, true);      // título y enunciado salen juntos con un clic
+  e.pasos.forEach(p => add(p.caja ? "caja" : "paso", p.caja || p.titulo, p.html, p.caja && /^Si /.test(p.caja)));
+  stage.innerHTML = "";
+  /* un "tic" = un clic: cada sección es un bloque */
+  let base = 0;
+  secs.forEach(sc => {
+    let cur = sc.mismo ? base : base + 1, nuevo = false;
+    sc.unidades = sc.unidades.map(n => {
+      if (nuevo) { cur++; nuevo = false; }
+      const o = { n, t: cur, subs: [] };
+      if (n.classList && n.classList.contains("fila-menores")) {
+        n.querySelectorAll(".sub").forEach(sb => { cur++; o.subs.push({ n: sb, t: cur }); });
+        nuevo = true;
+      }
+      return o;
+    });
+    base = cur;
+  });
+  e._T = base;
+  e._sec = secs;
+  return secs;
+}
+
+function crearCont(sc, sigue) {
+  const c = document.createElement("div");
+  c.className = "cont";
+  if (sc.tipo === "caja") {
+    c.classList.add("caja");
+    if (!sigue) c.insertAdjacentHTML("afterbegin", '<span class="titulo">' + sc.cabHTML + "</span>");
+  } else if (sc.tipo === "paso") {
+    c.classList.add("paso");
+    if (!sigue) c.insertAdjacentHTML("afterbegin", "<h4>" + sc.cabHTML + "</h4>");
+  } else if (sc.tipo === "enun") {
+    c.classList.add("caja", "enunciado");
+  }
+  if (sigue) c.classList.add("sigue");
+  return c;
+}
+
+/* una fórmula más ancha que la página se reduce hasta caber */
+function ajustar(u) {
+  u.querySelectorAll(".katex-display").forEach(d => {
+    const k = d.firstElementChild;
+    if (!k) return;
+    k.style.zoom = "";
+    if (d.scrollWidth > d.clientWidth + 2) k.style.zoom = String(Math.max(.55, d.clientWidth / d.scrollWidth * .98));
+  });
+}
+
+/* reparte las unidades en páginas del tamaño actual */
+function paginar(secs, T) {
+  secs.T = T;
+  const pista = $("pista");
+  pista.innerHTML = "";
+  const paginas = [], unidades = [];
+  const nueva = () => {
+    const hoja = document.createElement("div");
+    hoja.className = "hoja";
+    hoja.style.cssText = "left:" + (paginas.length * G.Sw) + "px;width:" + G.Sw + "px;height:" + G.H + "px";
+    const pag = document.createElement("div");
+    pag.className = "pag";
+    pag.style.cssText = "width:" + LW + "px;height:" + G.LH + "px;transform:scale(" + G.k + ")";
+    const cu = document.createElement("div");
+    cu.className = "cuerpo";
+    cu.style.height = (G.LH - 34 - 56) + "px";
+    const num = document.createElement("div");
+    num.className = "num"; num.textContent = paginas.length + 1;
+    pag.append(cu, num); hoja.appendChild(pag); pista.appendChild(hoja);
+    const o = { hoja, cu };
+    paginas.push(o);
+    return o;
+  };
+  let pg = nueva();
+  const desborda = () => pg.cu.scrollHeight > pg.cu.clientHeight + 1;
+  secs.forEach(sc => {
+    if (sc.salto && pg.cu.children.length) pg = nueva();
+    let cont = crearCont(sc, false), puestas = 0;
+    pg.cu.appendChild(cont);
+    /* un bloque (lo que sale con un clic) nunca se parte entre dos páginas */
+    const bloques = [];
+    sc.unidades.forEach(un => {
+      const ult = bloques[bloques.length - 1];
+      if (ult && ult[0].t === un.t) ult.push(un); else bloques.push([un]);
+    });
+    bloques.forEach(bl => {
+      bl.forEach(un => {
+        un.n.classList.add("u"); un.n.classList.remove("on");
+        un.subs.forEach(sb => { sb.n.classList.add("u"); sb.n.classList.remove("on"); });
+        cont.appendChild(un.n);
+      });
+      bl.forEach(un => ajustar(un.n));
+      if (desborda()) {
+        bl.forEach(un => cont.removeChild(un.n));
+        if (!puestas) pg.cu.removeChild(cont);
+        if (pg.cu.children.length) pg = nueva();     // página nueva solo si la actual ya tiene algo
+        cont = crearCont(sc, puestas > 0);
+        pg.cu.appendChild(cont);
+        bl.forEach(un => cont.appendChild(un.n));
+        bl.forEach(un => ajustar(un.n));
+      }
+      puestas += bl.length;
+      const pi = paginas.indexOf(pg);
+      bl.forEach(un => {
+        unidades.push({ u: un.n, cont, pag: pi, t: un.t, on: false });
+        un.subs.forEach(sb => unidades.push({ u: sb.n, cont, pag: pi, t: sb.t, on: false }));
+      });
+    });
+  });
+  libro = { unidades, paginas, T: secs.T };
+}
+
+/* pone al día lo que se ve según s */
+function aplicar(anim) {
+  const U = libro.unidades;
+  s = Math.max(0, Math.min(s, libro.T));
+  const conts = new Map();
+  U.forEach((o, i) => {
+    const on = o.t <= s;
+    if (on !== o.on) {
+      o.on = on;
+      if (on) { o.u.classList.remove("rapido"); o.u.classList.add("on"); }
+      else { o.u.classList.add("rapido"); o.u.classList.remove("on"); }
+    }
+    if (on) conts.set(o.cont, true); else if (!conts.has(o.cont)) conts.set(o.cont, false);
+  });
+  conts.forEach((v, c) => {
+    if (v) { c.classList.remove("rapido"); c.classList.add("on"); }
+    else { c.classList.add("rapido"); c.classList.remove("on"); }
+  });
+  let p = 0;
+  U.forEach(o => { if (o.t <= s) p = Math.max(p, o.pag); });
+  const L = Math.max(p - 1, 0);
+  const pista = $("pista");
+  pista.classList.toggle("anim", !!anim);
+  pista.style.transform = "translateX(" + (-L * G.Sw) + "px)";
+  if (anim && L > Lprev) {
+    const h = libro.paginas[p].hoja;
+    h.classList.remove("gira"); void h.offsetWidth; h.classList.add("gira");
+    setTimeout(() => h.classList.remove("gira"), 1000);
+  }
+  Lprev = L;
+  const n = libro.T;
+  $("contador").textContent = EJERCICIOS[actual].titulo + " · " + s + " / " + n;
+  $("relleno").style.width = (n ? s / n * 100 : 0) + "%";
+  $("btnAtras").disabled = (actual === 0 && s <= 1);
+  $("btnAdelante").disabled = (actual === EJERCICIOS.length - 1 && s === n);
+}
+
+function pintarPestanas() {
+  const nav = $("pestanas");
+  nav.innerHTML = "";
+  EJERCICIOS.forEach((e, i) => {
+    const b = document.createElement("button");
+    b.textContent = e.titulo.replace("Problema ", "P. ");
+    b.setAttribute("aria-selected", i === actual);
+    b.onclick = ev => { ev.stopPropagation(); cargar(i, false); };
+    nav.appendChild(b);
+  });
+  const sel = nav.querySelector('[aria-selected="true"]');
+  if (sel) sel.scrollIntoView({ inline: "center", block: "nearest" });
+}
+
+function construir() {
+  geometria();
+  const e = EJERCICIOS[actual];
+  const secs = extraer(e);
+  paginar(secs, e._T);
+}
+
+async function cargar(i, alFinal) {
+  const lib = $("libro");
+  lib.classList.add("fuera");
+  await new Promise(r => setTimeout(r, 200));
+  actual = i;
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  construir();
+  s = alFinal ? libro.T : 1;          // al abrir un ejercicio ya se ve el enunciado
+  Lprev = 0;
+  pintarPestanas();
+  aplicar(false);
+  lib.classList.remove("fuera");
+}
+
+function avanzar() {
+  if (s < libro.T) { s++; aplicar(true); }
+  else if (actual < EJERCICIOS.length - 1) cargar(actual + 1, false);
+}
+function retroceder() {
+  if (s > 1) { s--; aplicar(true); }
+  else if (actual > 0) cargar(actual - 1, true);
+}
+
+/* ---------------------------------------------------------------------
+   SUBRAYADOR de las frases del enunciado
+   - al pasar el ratón por una frase se colorea (cada frase, su color;
+     si la ecuación sale de varios trozos, se colorean todos a la vez)
+   - doble clic: queda fijada, como con un rotulador; otro doble clic la quita
+   - en pantallas táctiles: un toque la colorea y un doble toque la fija
+   --------------------------------------------------------------------- */
+const frDe = ev => (ev.target && ev.target.closest) ? ev.target.closest(".fr") : null;
+const grupoDe = fr => {
+  const cont = fr.closest(".enunciado");
+  return cont ? cont.querySelectorAll('.fr[data-g="' + fr.dataset.g + '"]') : [fr];
+};
+function alternarFija(fr) {
+  const poner = !fr.classList.contains("fija");
+  grupoDe(fr).forEach(n => n.classList.toggle("fija", poner));
+}
+let tipoPuntero = "mouse", ultimoToque = { el: null, t: 0 };
+$("libro").addEventListener("mouseover", ev => {
+  const fr = frDe(ev);
+  if (fr) grupoDe(fr).forEach(n => n.classList.add("hov"));
+});
+$("libro").addEventListener("mouseout", ev => {
+  const fr = frDe(ev);
+  if (!fr) return;
+  const a = ev.relatedTarget && ev.relatedTarget.closest ? ev.relatedTarget.closest(".fr") : null;
+  if (a && a.dataset.g === fr.dataset.g && a.closest(".enunciado") === fr.closest(".enunciado")) return;
+  grupoDe(fr).forEach(n => n.classList.remove("hov"));
+});
+$("libro").addEventListener("pointerdown", ev => { tipoPuntero = ev.pointerType || "mouse"; }, true);
+$("libro").addEventListener("dblclick", ev => {
+  const fr = frDe(ev);
+  if (!fr) return;
+  ev.preventDefault();
+  if (tipoPuntero === "mouse") alternarFija(fr);
+});
+$("libro").addEventListener("pointerup", ev => {
+  if (ev.pointerType === "mouse") return;
+  const fr = frDe(ev);
+  if (!fr) return;
+  const ahora = Date.now();
+  if (ultimoToque.el === fr && ahora - ultimoToque.t < 400) {
+    alternarFija(fr);
+    ultimoToque = { el: null, t: 0 };
+  } else {
+    document.querySelectorAll(".fr.hov").forEach(n => n.classList.remove("hov"));
+    grupoDe(fr).forEach(n => n.classList.add("hov"));
+    ultimoToque = { el: fr, t: ahora };
+  }
+});
+$("btnBorrar").onclick = ev => {
+  ev.stopPropagation();
+  document.querySelectorAll(".fr.fija, .fr.hov").forEach(n => n.classList.remove("fija", "hov"));
+};
+
+/* clic: tercio izquierdo = atrás; resto = adelante (sobre una frase del enunciado no avanza) */
+$("libro").addEventListener("click", ev => {
+  if (frDe(ev)) return;
+  if (String(window.getSelection())) return;
+  if (ev.clientX < window.innerWidth / 3) retroceder(); else avanzar();
+});
+$("btnAtras").onclick = ev => { ev.stopPropagation(); retroceder(); };
+$("btnAdelante").onclick = ev => { ev.stopPropagation(); avanzar(); };
+$("tira").onclick = ev => {
+  ev.stopPropagation();
+  const r = $("tira").getBoundingClientRect();
+  s = Math.max(1, Math.round((ev.clientX - r.left) / r.width * libro.T));
+  aplicar(true);
+};
+document.addEventListener("keydown", ev => {
+  if (["ArrowRight", "PageDown", " ", "Enter"].includes(ev.key)) { ev.preventDefault(); avanzar(); }
+  else if (["ArrowLeft", "PageUp", "Backspace"].includes(ev.key)) { ev.preventDefault(); retroceder(); }
+  else if (ev.key === "Home") { s = 1; aplicar(true); }
+  else if (ev.key === "End") { s = libro.T; aplicar(true); }
+});
+let tRes = null;
+window.addEventListener("resize", () => {
+  clearTimeout(tRes);
+  tRes = setTimeout(() => { if (libro) { construir(); Lprev = 0; aplicar(false); } }, 150);
+});
+
+window.addEventListener("load", () => cargar(0, false));
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", () => {
+  clearTimeout(tRes);
+  tRes = setTimeout(() => { if (libro) { construir(); aplicar(false); } }, 60);
+});
+</script>
+</body>
+</html>
