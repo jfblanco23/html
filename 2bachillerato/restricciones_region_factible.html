@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Restricciones a partir de la región factible</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+  :root{
+    --texto:#111; --verde-fondo:#E5FFE5; --verde-borde:#80FF80; --verde-titulo:#5CD65C;
+    --azul:#1414E6; --rojo:#E01E1E; --gris:#666; --nar:#E67E22;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;overflow:hidden}
+  body{margin:0;color:var(--texto);background:#fff;
+    font-family:"Latin Modern Roman","CMU Serif","Computer Modern Serif","Palatino Linotype",Palatino,Georgia,serif;
+    font-size:19px;line-height:1.5;-webkit-tap-highlight-color:transparent}
+
+  .barra-sup{position:fixed;top:0;left:0;right:0;height:46px;z-index:5;background:#fff;border-bottom:1px solid #ddd;
+    padding:0 14px;display:flex;gap:14px;align-items:center;font-size:.85rem;color:var(--gris)}
+  .barra-sup .tit{font-weight:bold;color:#333;white-space:nowrap}
+  .barra-sup .ayuda{white-space:nowrap;font-size:.8rem;color:#888}
+  @media (max-width:1100px){.barra-sup .ayuda{display:none}}
+  .pestanas{display:flex;gap:6px;margin-left:auto}
+  .pestanas button{font:inherit;font-size:.85rem;padding:3px 12px;border-radius:999px;cursor:pointer;white-space:nowrap;
+    background:#fff;border:1.5px solid #333;color:#333}
+  .pestanas button[aria-selected="true"]{background:#333;color:#fff}
+
+  .progreso{position:fixed;left:0;right:0;bottom:0;height:52px;z-index:5;background:#fff;border-top:1px solid #ddd;
+    display:flex;align-items:center;gap:14px;padding:0 14px;font-size:.85rem;color:var(--gris)}
+  .progreso .tira{flex:1;height:10px;background:#e8e8e8;border-radius:5px;overflow:hidden;cursor:pointer}
+  .progreso .tira i{display:block;height:100%;background:#2e9e2e;transition:width .35s ease}
+  .progreso .nav{font:inherit;font-size:1.5rem;line-height:1;width:64px;height:38px;border-radius:10px;cursor:pointer;
+    background:#fff;border:2px solid #2e9e2e;color:#2e9e2e}
+  .progreso .nav:active{background:#2e9e2e;color:#fff}
+  .progreso .nav:disabled{opacity:.3;cursor:default}
+  #contador{min-width:9.5em;text-align:right;white-space:nowrap}
+
+  #libro{position:fixed;left:0;right:0;top:46px;bottom:52px;display:flex;transition:opacity .25s ease}
+  #libro.fuera{opacity:0}
+  .pag{flex:1 1 50%;min-width:0;position:relative}
+  #izq{overflow-y:auto;padding:24px 38px 40px;cursor:pointer;scrollbar-width:thin}
+  #der{display:flex;align-items:center;justify-content:center;padding:12px 20px;cursor:pointer}
+  #lomo{width:0;border-left:1px solid #c9c9c9;margin:14px 0}
+
+  h1{margin:0 0 6px;font-size:2rem;line-height:1.2}
+  h4{margin:14px 0 4px;font-size:1.15rem}
+  .u{opacity:0;clip-path:inset(-40px 100% -40px -40px);transition:opacity .25s ease,clip-path .85s ease}
+  .u.on{opacity:1;clip-path:inset(-40px -40px -40px -40px)}
+  .u.rapido{transition:none}
+  .u:not(.on){display:none}
+
+  .caja{position:relative;background:var(--verde-fondo);border:1.5px solid var(--verde-borde);
+    border-radius:8px;padding:18px 18px 8px;margin:24px 0 12px}
+  .caja>.titulo{position:absolute;top:-13px;left:12px;background:var(--verde-titulo);color:#fff;
+    font-weight:bold;padding:1px 12px;border-radius:5px;font-size:.92rem}
+  .caja.enunciado{color:var(--azul);margin-top:6px;padding-top:12px}
+  .caja p,.paso p{margin:.3em 0 .45em}
+  .nar{color:var(--nar);font-weight:bold}
+  b.res{color:var(--rojo)}
+  .katex-display{margin:.5em 0;overflow-x:auto;overflow-y:hidden}
+
+  #grafico{width:100%;height:100%;-webkit-user-select:none;user-select:none}
+  table.resta{border-collapse:collapse;margin:.4em auto;font-size:1.25em;font-style:italic}
+  table.resta td{padding:0 .08em;text-align:center;line-height:1.5}
+  table.resta td.n{min-width:1.5em;font-style:normal}
+  table.resta td.s{min-width:1.2em;font-style:normal}
+  table.resta tr.raya td{border-top:2px solid #111}
+  table.resta tr.raya td:first-child,table.resta tr.raya td:nth-child(2){border-top:none}
+  .cx{color:#1414E6} .cy{color:#E01E1E}
+</style>
+</head>
+<body>
+<div class="barra-sup">
+  <span class="tit">Restricciones a partir de la región factible</span>
+  <span class="ayuda">Clic o → para avanzar · ← para retroceder</span>
+  <nav class="pestanas" id="pestanas"></nav>
+</div>
+
+<div id="libro">
+  <div class="pag" id="izq"></div>
+  <div id="lomo"></div>
+  <div class="pag" id="der"><svg id="grafico"></svg></div>
+</div>
+
+<div class="progreso">
+  <button class="nav" id="btnAtras" title="Retroceder (←)">‹</button>
+  <button class="nav" id="btnAdelante" title="Avanzar (→)">›</button>
+  <div class="tira" id="tira"><i id="relleno"></i></div>
+  <span id="contador"></span>
+</div>
+
+<script>
+const NAR = "#E67E22";
+const n = t => String.raw`\textcolor{${NAR}}{${t}}`;      // número resaltado en naranja
+const AZ = "#1414E6", RO = "#E01E1E";
+const cx = t => String.raw`\textcolor{${AZ}}{${t}}`;        // coordenada x: azul
+const cy = t => String.raw`\textcolor{${RO}}{${t}}`;        // coordenada y: roja
+const pt = (N,x,y) => String.raw`$${N}(${cx(x)},${cy(y)})$`;
+/* resta en columna: el punto Q arriba y P abajo; el resultado sale con otro clic */
+const resta = (Q,q,P,p) => {
+  const f = (a,b,c) => `<td class="s">${a}</td><td>${b}</td><td class="s">(</td><td class="n cx">${c[0]}</td><td class="s">,</td><td class="n cy">${c[1]}</td><td class="s">)</td>`;
+  const r = [q[0]-p[0], q[1]-p[1]].map(v => v<0 ? "−"+(-v) : v);
+  return `<table class="resta"><tr>${f("",Q,q)}</tr><tr>${f("−",P,p)}</tr>
+    <tr class="raya" data-k="1"><td></td><td></td><td class="s">(</td><td class="n cx">${r[0]}</td><td class="s">,</td><td class="n cy">${r[1]}</td><td class="s">)</td></tr></table>`;
+};
+const FORMULA = String.raw`$$\boxed{\;y-${cy("y_0")}=\textcolor{${NAR}}{m}\,(x-${cx("x_0")})\;}$$`;
+
+/* =====================================================================
+   EJEMPLOS
+   Rectas: a·x + b·y = c.  seg: vértices que unen.  lab: dónde se escribe.
+   Cada paso:  act  = rectas resaltadas (naranja, con flecha hacia la región)
+               ine  = rectas que ya tienen su inecuación
+               tri  = triángulo de la pendiente (dos vértices)
+               punto = aparece el punto de prueba P
+   ===================================================================== */
+const EJEMPLOS = [
+  {
+    titulo: "Ejemplo 1", pest: "Ejemplo 1",
+    caja: {x0:-1, x1:9, y0:-1, y1:7},
+    V: {A:[1,1], B:[7,1], C:[3,5], D:[1,5]}, orden: ["A","B","C","D"],
+    P: [2,2],
+    L: {
+      v1: {a:1,b:0,c:1, seg:["A","D"], eq:"x = 1",     ine:"x ≥ 1",     lab:[1.15,2.2]},
+      h1: {a:0,b:1,c:1, seg:["A","B"], eq:"y = 1",     ine:"y ≥ 1",     lab:[2.0,0.45]},
+      h2: {a:0,b:1,c:5, seg:["D","C"], eq:"y = 5",     ine:"y ≤ 5",     lab:[5.3,5.25]},
+      o1: {a:1,b:1,c:8, seg:["B","C"], eq:"x + y = 8", ine:"x + y ≤ 8", lab:[5.6,3.2]}
+    },
+    enunciado: String.raw`<p>Escribe las restricciones (inecuaciones) que definen la región factible sombreada, de vértices</p>
+      $$A(1,1)\qquad B(7,1)\qquad C(3,5)\qquad D(1,5)$$`,
+    pasos: [
+      { titulo: "Rectas verticales", act:["v1"], ine:["v1"],
+        html: String.raw`<p>El lado $AD$ une $A(\textcolor{${NAR}}{1},1)$ y $D(\textcolor{${NAR}}{1},5)$: los dos puntos tienen la misma $x$. Es la recta vertical</p>
+          $$x=1$$
+          <p>En una recta vertical, si la región está a la <b>derecha</b> ponemos $\ge$ y si está a la <b>izquierda</b> ponemos $\le$.</p>
+          <p>La región está a la derecha: $\;x\ge1$</p>` },
+      { titulo: "Rectas horizontales", act:["h1","h2"], ine:["h1","h2"],
+        html: String.raw`<p>El lado $AB$ une $A(1,\textcolor{${NAR}}{1})$ y $B(7,\textcolor{${NAR}}{1})$: tienen la misma $y$. Es la recta horizontal $y=1$.</p>
+          <p>El lado $DC$ une $D(1,\textcolor{${NAR}}{5})$ y $C(3,\textcolor{${NAR}}{5})$: es la recta horizontal $y=5$.</p>
+          <p>En una recta horizontal, si la región está <b>arriba</b> ponemos $\ge$ y si está <b>abajo</b> ponemos $\le$:</p>
+          $$y\ge1\qquad\qquad y\le5$$` },
+      { titulo: "Recta oblicua $BC$: pendiente", act:["o1"], tri:["B","C"],
+        html: String.raw`<p>Tomamos los dos puntos ${pt("B",7,1)} y ${pt("C",3,5)}, los escribimos uno debajo del otro y restamos sus coordenadas:</p>
+          ${resta("C",[3,5],"B",[7,1])}
+          <div data-k="2">$$m=\frac{${cy(4)}}{${cx("-4")}}=\textcolor{${NAR}}{-1}$$</div>` },
+      { titulo: "Ecuación punto-pendiente", eqk:3, act:["o1"],
+        html: String.raw`${FORMULA}
+          <div data-k="1"><p>Elegimos el punto ${pt("B",7,1)} y $m=\textcolor{${NAR}}{-1}$:</p>
+          $$y-${cy(1)}=\textcolor{${NAR}}{-1}\,(x-${cx(7)})$$</div>
+          <div data-k="2">$$y-1=-x+7$$</div>
+          <div data-k="3"><p>Pasamos las incógnitas al primer miembro, con el coeficiente de $x$ positivo:</p>
+          $$x+y=8$$</div>` },
+      { titulo: "Sentido de la desigualdad", act:["o1"], ine:["o1"], punto:true,
+        html: String.raw`<p><span class="nar">Truco:</span> con la recta escrita como $ax+by=c$ y el <b>coeficiente de $x$ positivo</b>, si la región está a la <b>izquierda</b> de la recta ponemos $\le$ y si está a la <b>derecha</b> ponemos $\ge$.</p>
+          <p>La región está a la izquierda de $BC$:</p>
+          $$x+y\le8$$
+          <p>Comprobamos con un punto de la región, $P(2,2)$:</p>
+          $$2+2=4\le8\;\;✓$$` },
+      { caja: "Restricciones",
+        html: String.raw`$$\left\{\begin{array}{l}x\ge1\\ y\ge1\\ y\le5\\ x+y\le8\end{array}\right.$$` }
+    ]
+  },
+  {
+    titulo: "Ejemplo 2", pest: "Ejemplo 2",
+    caja: {x0:-1, x1:10, y0:-1, y1:8},
+    V: {A:[2,1], B:[8,1], C:[8,3], D:[4,5]}, orden: ["A","B","C","D"],
+    P: [5,2],
+    L: {
+      v1: {a:1,b:0,c:8,  seg:["B","C"], eq:"x = 8",      ine:"x ≤ 8",      lab:[8.15,7.5]},
+      h1: {a:0,b:1,c:1,  seg:["A","B"], eq:"y = 1",      ine:"y ≥ 1",      lab:[4.3,0.45]},
+      o1: {a:2,b:-1,c:3, seg:["A","D"], eq:"2x − y = 3", ine:"2x − y ≥ 3", lab:[5.4,7.3]},
+      o2: {a:1,b:2,c:14, seg:["C","D"], eq:"x + 2y = 14", ine:"x + 2y ≤ 14", lab:[0.3,7.2]}
+    },
+    enunciado: String.raw`<p>Escribe las restricciones (inecuaciones) que definen la región factible sombreada, de vértices</p>
+      $$A(2,1)\qquad B(8,1)\qquad C(8,3)\qquad D(4,5)$$`,
+    pasos: [
+      { titulo: "Rectas verticales", act:["v1"], ine:["v1"],
+        html: String.raw`<p>El lado $BC$ une $B(\textcolor{${NAR}}{8},1)$ y $C(\textcolor{${NAR}}{8},3)$: tienen la misma $x$. Es la recta vertical $x=8$.</p>
+          <p>La región está a la <b>izquierda</b>: $\;x\le8$</p>` },
+      { titulo: "Rectas horizontales", act:["h1"], ine:["h1"],
+        html: String.raw`<p>El lado $AB$ une $A(2,\textcolor{${NAR}}{1})$ y $B(8,\textcolor{${NAR}}{1})$: tienen la misma $y$. Es la recta horizontal $y=1$.</p>
+          <p>La región está <b>arriba</b>: $\;y\ge1$</p>` },
+      { titulo: "Recta oblicua $AD$: pendiente", act:["o1"], tri:["A","D"],
+        html: String.raw`<p>Tomamos ${pt("A",2,1)} y ${pt("D",4,5)}, los escribimos uno debajo del otro y restamos sus coordenadas:</p>
+          ${resta("D",[4,5],"A",[2,1])}
+          <div data-k="2">$$m=\frac{${cy(4)}}{${cx(2)}}=\textcolor{${NAR}}{2}$$</div>` },
+      { titulo: "Ecuación punto-pendiente", eqk:3, act:["o1"],
+        html: String.raw`${FORMULA}
+          <div data-k="1"><p>Con el punto ${pt("A",2,1)} y $m=\textcolor{${NAR}}{2}$:</p>
+          $$y-${cy(1)}=\textcolor{${NAR}}{2}\,(x-${cx(2)})$$</div>
+          <div data-k="2">$$y-1=2x-4$$</div>
+          <div data-k="3"><p>Pasamos las incógnitas al primer miembro, con el coeficiente de $x$ positivo:</p>
+          $$2x-y=3$$</div>` },
+      { titulo: "Sentido de la desigualdad", act:["o1"], ine:["o1"], punto:true,
+        html: String.raw`<p>El coeficiente de $x$ es positivo y la región está a la <b>derecha</b> de $AD$:</p>
+          $$2x-y\ge3$$
+          <p>Comprobamos con $P(5,2)$: $\;2\cdot5-2=8\ge3\;\;✓$</p>
+          <p><span class="nar">Cuidado:</span> si la hubiéramos escrito $-2x+y=-3$ (coeficiente de $x$ negativo), el truco no vale. Antes hay que multiplicar por $-1$.</p>` },
+      { titulo: "Recta oblicua $CD$: pendiente", act:["o2"], tri:["C","D"],
+        html: String.raw`<p>Tomamos ${pt("C",8,3)} y ${pt("D",4,5)}, los escribimos uno debajo del otro y restamos sus coordenadas:</p>
+          ${resta("D",[4,5],"C",[8,3])}
+          <div data-k="2">$$m=\frac{${cy(2)}}{${cx("-4")}}=\textcolor{${NAR}}{-\frac{1}{2}}$$</div>` },
+      { titulo: "Ecuación punto-pendiente", eqk:3, act:["o2"],
+        html: String.raw`${FORMULA}
+          <div data-k="1"><p>Con el punto ${pt("C",8,3)} y $m=\textcolor{${NAR}}{-\frac12}$:</p>
+          $$y-${cy(3)}=\textcolor{${NAR}}{-\frac{1}{2}}\,(x-${cx(8)})$$</div>
+          <div data-k="2"><p>Multiplicamos por $2$ para quitar el denominador:</p>
+          $$2y-6=-x+8$$</div>
+          <div data-k="3">$$x+2y=14$$</div>` },
+      { titulo: "Sentido de la desigualdad", act:["o2"], ine:["o2"], punto:true,
+        html: String.raw`<p>El coeficiente de $x$ es positivo y la región está a la <b>izquierda</b> de $CD$:</p>
+          $$x+2y\le14$$
+          <p>Comprobamos con $P(5,2)$: $\;5+2\cdot2=9\le14\;\;✓$</p>` },
+      { caja: "Restricciones",
+        html: String.raw`$$\left\{\begin{array}{l}x\le8\\ y\ge1\\ 2x-y\ge3\\ x+2y\le14\end{array}\right.$$` }
+    ]
+  }
+];
+
+/* ===================================================================== */
+const $ = id => document.getElementById(id);
+const OPC = { delimiters:[{left:"$$",right:"$$",display:true},{left:"$",right:"$",display:false}], throwOnError:false, strict:false };
+const NS = "http://www.w3.org/2000/svg";
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+
+let actual = 0, s = 1, T = 1, E = null, G = {};
+
+function construirIzq(){
+  let h = `<div class="u" data-t="1"><h1>${E.titulo}</h1><div class="caja enunciado">${E.enunciado}</div></div>`;
+  let t = 1;
+  E.pasos.forEach((p,i) => {
+    t++; const base = t;
+    let km = 0;
+    const html = p.html.replace(/data-k="(\d+)"/g, (_,k) => { km = Math.max(km,+k); return `data-t="${base+ +k}" data-sub`; });
+    p._r = [base, base+km]; t = base + km;
+    p = {...p, html};
+    h += p.caja
+      ? `<div class="u caja" data-t="${t}"><span class="titulo">${p.caja}</span>${p.html}</div>`
+      : `<div class="u paso" data-t="${t}"><h4>${p.titulo}</h4>${p.html}</div>`;
+  });
+  $("izq").innerHTML = h;
+  $("izq").querySelectorAll("[data-sub]").forEach(e => e.classList.add("u"));
+  renderMathInElement($("izq"), OPC);
+  T = t;
+}
+
+function construirDer(){
+  const C = E.caja, sc = 44, m = 28;
+  const W = 2*m + (C.x1-C.x0)*sc, H = 2*m + (C.y1-C.y0)*sc;
+  const X = x => m + (x-C.x0)*sc, Y = y => H - m - (y-C.y0)*sc;
+  G = {X, Y, rectas:{}};
+  const svg = $("grafico"); svg.innerHTML = "";
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const defs = el("defs",{},svg);
+  el("rect",{x:X(C.x0),y:Y(C.y1),width:(C.x1-C.x0)*sc,height:(C.y1-C.y0)*sc}, el("clipPath",{id:"recorte"},defs));
+  const mk = el("marker",{id:"flecha",markerWidth:10,markerHeight:10,refX:8,refY:5,orient:"auto"},defs);
+  el("path",{d:"M0,0 L10,5 L0,10 z",fill:"#111"},mk);
+  const mk2 = el("marker",{id:"flechaN",markerUnits:"userSpaceOnUse",markerWidth:17,markerHeight:13,refX:15,refY:6.5,orient:"auto"},defs);
+  el("path",{d:"M0,1 L17,6.5 L0,12 z",fill:NAR},mk2);
+  const fuente = 'font-family:"Latin Modern Roman","CMU Serif",Georgia,serif';
+  G.halo = "paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round;"+fuente;
+
+  // cuadrícula y ejes con escala
+  const g0 = el("g",{style:fuente},svg);
+  for(let x=Math.ceil(C.x0);x<=C.x1;x++){
+    el("line",{x1:X(x),y1:Y(C.y0),x2:X(x),y2:Y(C.y1),stroke:"#e6e6e6"},g0);
+    if(x) el("text",{x:X(x),y:Y(0)+18,"text-anchor":"middle","font-size":15,fill:"#555"},g0).textContent = x;
+  }
+  for(let y=Math.ceil(C.y0);y<=C.y1;y++){
+    el("line",{x1:X(C.x0),y1:Y(y),x2:X(C.x1),y2:Y(y),stroke:"#e6e6e6"},g0);
+    if(y) el("text",{x:X(0)-8,y:Y(y)+5,"text-anchor":"end","font-size":15,fill:"#555"},g0).textContent = y;
+  }
+  el("text",{x:X(0)-8,y:Y(0)+18,"text-anchor":"end","font-size":15,fill:"#555"},g0).textContent = "0";
+  el("line",{x1:X(C.x0),y1:Y(0),x2:X(C.x1)+8,y2:Y(0),stroke:"#111","stroke-width":1.6,"marker-end":"url(#flecha)"},g0);
+  el("line",{x1:X(0),y1:Y(C.y0),x2:X(0),y2:Y(C.y1)-8,stroke:"#111","stroke-width":1.6,"marker-end":"url(#flecha)"},g0);
+  el("text",{x:X(C.x1)-2,y:Y(0)-8,"font-size":19,"font-style":"italic"},g0).textContent = "x";
+  el("text",{x:X(0)+9,y:Y(C.y1)+6,"font-size":19,"font-style":"italic"},g0).textContent = "y";
+
+  // región factible
+  el("polygon",{points:E.orden.map(k=>`${X(E.V[k][0])},${Y(E.V[k][1])}`).join(" "),
+    fill:"#E5FFE5",stroke:"#2e9e2e","stroke-width":2.5},svg);
+
+  // rectas
+  for(const id in E.L){
+    const r = E.L[id], g = el("g",{},svg);
+    let x1,y1,x2,y2;
+    if(r.b===0){x1=x2=r.c/r.a;y1=C.y0;y2=C.y1;}
+    else{x1=C.x0;x2=C.x1;y1=(r.c-r.a*x1)/r.b;y2=(r.c-r.a*x2)/r.b;}
+    const ln = el("line",{x1:X(x1),y1:Y(y1),x2:X(x2),y2:Y(y2),"clip-path":"url(#recorte)"},g);
+    // flecha desde el centro del lado hacia la región
+    const [p,q] = r.seg.map(k=>E.V[k]);
+    const mx=(p[0]+q[0])/2, my=(p[1]+q[1])/2;
+    const sg = Math.sign(r.a*E.P[0]+r.b*E.P[1]-r.c), L = Math.hypot(r.a,r.b);
+    const dx = sg*r.a/L*0.9, dy = sg*r.b/L*0.9;
+    const fl = el("line",{x1:X(mx),y1:Y(my),x2:X(mx+dx),y2:Y(my+dy),stroke:NAR,"stroke-width":3,"marker-end":"url(#flechaN)"},g);
+    const tx = el("text",{x:X(r.lab[0]),y:Y(r.lab[1]),"font-size":19,"font-style":"italic",style:G.halo},g);
+    G.rectas[id] = {g, ln, fl, tx, r};
+  }
+
+  // triángulo de la pendiente
+  G.tri = el("g",{},svg);
+
+  // vértices con sus coordenadas
+  const cx = E.orden.reduce((t,k)=>t+E.V[k][0],0)/4, cy = E.orden.reduce((t,k)=>t+E.V[k][1],0)/4;
+  E.orden.forEach(k => {
+    const [x,y] = E.V[k];
+    el("circle",{cx:X(x),cy:Y(y),r:6,fill:"#111",stroke:"#fff","stroke-width":2},svg);
+    let dx=x-cx, dy=y-cy; const L=Math.hypot(dx,dy)||1; dx/=L; dy/=L;
+    const tv = el("text",{x:X(x)+dx*30,y:Y(y)-dy*24+6,"text-anchor":"middle","font-size":19,"font-weight":"bold",fill:"#111",style:G.halo},svg);
+    tv.innerHTML = `${k}(<tspan fill="#1414E6">${x}</tspan>, <tspan fill="#E01E1E">${y}</tspan>)`;
+  });
+
+  // punto de prueba
+  G.P = el("g",{},svg);
+  el("circle",{cx:X(E.P[0]),cy:Y(E.P[1]),r:6,fill:"#1414E6"},G.P);
+  el("text",{x:X(E.P[0])+10,y:Y(E.P[1])-8,"font-size":18,fill:"#1414E6",style:G.halo},G.P).textContent = `P(${E.P[0]}, ${E.P[1]})`;
+}
+
+function dibujarTriangulo(par){
+  const g = G.tri; g.innerHTML = "";
+  if(!par) return;
+  const {X,Y} = G, [p,q] = par.map(k=>E.V[k]);
+  const esq = [q[0], p[1]];
+  const est = {"stroke-width":2.4,"stroke-dasharray":"6 4"};
+  el("line",{x1:X(p[0]),y1:Y(p[1]),x2:X(esq[0]),y2:Y(esq[1]),stroke:"#1414E6",...est},g);
+  el("line",{x1:X(esq[0]),y1:Y(esq[1]),x2:X(q[0]),y2:Y(q[1]),stroke:"#E01E1E",...est},g);
+  const dx = q[0]-p[0], dy = q[1]-p[1];
+  el("text",{x:X((p[0]+esq[0])/2),y:Y(p[1])+(dy>0?24:-10),"text-anchor":"middle","font-size":20,"font-weight":"bold",fill:"#1414E6",style:G.halo},g)
+    .textContent = dx<0 ? "−"+(-dx) : dx;
+  el("text",{x:X(esq[0])+(dx>0?10:-10),y:Y((esq[1]+q[1])/2)+6,"text-anchor":dx>0?"start":"end","font-size":20,"font-weight":"bold",fill:"#E01E1E",style:G.halo},g)
+    .textContent = dy<0 ? "−"+(-dy) : dy;
+}
+
+function grafico(){
+  const vistas = new Set(), conIne = new Set(), conEq = new Set();
+  let act = [], tri = null, punto = false;
+  E.pasos.forEach((p,i) => {
+    if(p._r[0] > s) return;
+    (p.act||[]).forEach(k=>vistas.add(k));
+    (p.ine||[]).forEach(k=>conIne.add(k));
+    if(p.eqk!==undefined && p._r[0]+p.eqk <= s) (p.act||[]).forEach(k=>conEq.add(k));
+    if(p.punto) punto = true;
+    if(s <= p._r[1]){ act = p.act||[]; tri = p.tri||null; }
+  });
+  for(const id in G.rectas){
+    const R = G.rectas[id], a = act.includes(id);
+    R.g.style.display = vistas.has(id) ? "" : "none";
+    R.ln.setAttribute("stroke", a ? NAR : "#555");
+    R.ln.setAttribute("stroke-width", a ? 3.5 : 1.6);
+    R.fl.style.display = a ? "" : "none";
+    R.tx.setAttribute("fill", a ? NAR : "#333");
+    R.tx.setAttribute("font-weight", a ? "bold" : "normal");
+    const oblicua = R.r.a!==0 && R.r.b!==0;
+    R.tx.textContent = conIne.has(id) ? R.r.ine : (!oblicua || conEq.has(id)) ? R.r.eq : "";
+  }
+  dibujarTriangulo(tri);
+  G.P.style.display = punto ? "" : "none";
+}
+
+function aplicar(adelante){
+  s = Math.max(1, Math.min(s, T));
+  let ultimo = null;
+  document.querySelectorAll("#izq .u").forEach(u => {
+    const on = +u.dataset.t <= s;
+    if(on && !u.classList.contains("on")){ u.classList.toggle("rapido", !adelante); u.classList.add("on"); }
+    if(!on){ u.classList.add("rapido"); u.classList.remove("on"); }
+    if(on) ultimo = u;
+  });
+  if(adelante && ultimo) ultimo.scrollIntoView({behavior:"smooth", block:"nearest"});
+  grafico();
+  $("contador").textContent = `${E.titulo} · ${s} / ${T}`;
+  $("relleno").style.width = (s/T*100) + "%";
+  $("btnAtras").disabled = (actual===0 && s<=1);
+  $("btnAdelante").disabled = (actual===EJEMPLOS.length-1 && s===T);
+}
+
+function pintarPestanas(){
+  const nav = $("pestanas"); nav.innerHTML = "";
+  EJEMPLOS.forEach((e,i) => {
+    const b = document.createElement("button");
+    b.textContent = e.pest; b.setAttribute("aria-selected", i===actual);
+    b.onclick = ev => { ev.stopPropagation(); cargar(i, false); };
+    nav.appendChild(b);
+  });
+}
+
+async function cargar(i, alFinal){
+  $("libro").classList.add("fuera");
+  await new Promise(r => setTimeout(r, 200));
+  actual = i; E = EJEMPLOS[i];
+  construirIzq(); construirDer();
+  s = alFinal ? T : 1;
+  pintarPestanas();
+  aplicar(false);
+  $("izq").scrollTop = 0;
+  $("libro").classList.remove("fuera");
+}
+
+function avanzar(){ if(s < T){ s++; aplicar(true); } else if(actual < EJEMPLOS.length-1) cargar(actual+1, false); }
+function retroceder(){ if(s > 1){ s--; aplicar(false); } else if(actual > 0) cargar(actual-1, true); }
+
+$("libro").addEventListener("click", ev => {
+  if(String(window.getSelection())) return;
+  avanzar();
+});
+$("btnAtras").onclick = retroceder;
+$("btnAdelante").onclick = avanzar;
+$("tira").onclick = ev => {
+  const r = $("tira").getBoundingClientRect();
+  const ns = Math.max(1, Math.round((ev.clientX-r.left)/r.width*T));
+  const adel = ns > s; s = ns; aplicar(adel);
+};
+document.addEventListener("keydown", ev => {
+  if(["ArrowRight","PageDown"," ","Enter"].includes(ev.key)){ ev.preventDefault(); avanzar(); }
+  else if(["ArrowLeft","PageUp","Backspace"].includes(ev.key)){ ev.preventDefault(); retroceder(); }
+});
+
+window.addEventListener("load", () => cargar(0, false));
+</script>
+</body>
+</html>
