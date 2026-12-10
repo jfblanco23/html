@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Área de un triángulo y mediatriz</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+  :root{
+    --texto:#111; --verde-fondo:#E5FFE5; --verde-borde:#80FF80; --verde-titulo:#5CD65C;
+    --azul:#1414E6; --rojo:#E01E1E; --gris:#666;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;color:var(--texto);cursor:pointer;
+    font-family:"Latin Modern Roman","CMU Serif","Computer Modern Serif","Palatino Linotype",Palatino,Georgia,serif;
+    font-size:20px;line-height:1.55;-webkit-tap-highlight-color:transparent}
+
+  html,body{overflow:hidden}
+  body{background:#fff}
+
+  /* barra superior */
+  .barra-sup{position:fixed;top:0;left:0;right:0;height:46px;z-index:5;background:#fff;border-bottom:1px solid #ddd;
+    padding:0 14px;display:flex;gap:14px;align-items:center;font-size:.85rem;color:var(--gris)}
+  .barra-sup .tit{font-weight:bold;color:#333;white-space:nowrap}
+  .barra-sup .ayuda{white-space:nowrap;font-size:.8rem;color:#888}
+  @media (max-width:1100px){.barra-sup .ayuda{display:none}}
+  .barra-sup .borrar{font:inherit;font-size:.8rem;padding:3px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;
+    background:#fff;border:1.5px solid #bbb;color:#555}
+  .barra-sup .borrar:hover{border-color:#333;color:#333}
+  .pestanas{display:flex;gap:6px;margin-left:auto;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+  .pestanas::-webkit-scrollbar{display:none}
+  .pestanas button{font:inherit;font-size:.85rem;padding:3px 12px;border-radius:999px;cursor:pointer;white-space:nowrap;
+    background:#fff;border:1.5px solid #333;color:#333}
+  .pestanas button[aria-selected="true"]{background:#333;color:#fff}
+
+  /* barra inferior: botones grandes (pizarra digital) y progreso */
+  .progreso{position:fixed;left:0;right:0;bottom:0;height:52px;z-index:5;background:#fff;border-top:1px solid #ddd;
+    display:flex;align-items:center;gap:14px;padding:0 14px;font-size:.85rem;color:var(--gris)}
+  .progreso .tira{flex:1;height:10px;background:#e8e8e8;border-radius:5px;overflow:hidden;cursor:pointer}
+  .progreso .tira i{display:block;height:100%;background:#2e9e2e;transition:width .35s ease}
+  .progreso .nav{font:inherit;font-size:1.5rem;line-height:1;width:64px;height:38px;border-radius:10px;cursor:pointer;
+    background:#fff;border:2px solid #2e9e2e;color:#2e9e2e}
+  .progreso .nav:active{background:#2e9e2e;color:#fff}
+  .progreso .nav:disabled{opacity:.3;cursor:default}
+  #contador{min-width:9.5em;text-align:right;white-space:nowrap}
+
+  /* el libro: dos páginas, separadas solo por una línea fina */
+  #libro{position:fixed;left:0;right:0;top:46px;bottom:52px;overflow:hidden;background:#fff;transition:opacity .25s ease}
+  #libro.fuera{opacity:0}
+  #pista{position:absolute;left:0;top:0;height:100%;will-change:transform}
+  #pista.anim{transition:transform .9s cubic-bezier(.65,.05,.25,1)}
+  .hoja{position:absolute;top:0;padding:6px 8px}
+  .pag{position:relative;background:#fff;transform-origin:0 0;padding:30px 40px 0}
+  .pag .cuerpo{display:flow-root;overflow:hidden}
+  .pag .num{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#bbb;font-size:.8rem}
+  #lomo{position:absolute;left:50%;top:14px;bottom:14px;width:0;border-left:1px solid #c9c9c9;pointer-events:none;z-index:2}
+  .hoja.gira .pag{animation:gira .9s ease both}
+  @keyframes gira{from{opacity:0}to{opacity:1}}
+  @media (prefers-reduced-motion:reduce){#pista.anim{transition:none}.hoja.gira .pag{animation:none}}
+
+  /* lo que se va escribiendo */
+  .cont{opacity:0;transition:opacity .35s ease}
+  .cont.on{opacity:1}
+  .u{opacity:0;clip-path:inset(-40px 100% -40px -40px);transition:opacity .25s ease,clip-path .85s ease}
+  span.u{display:block}
+  .u.on{opacity:1;clip-path:inset(-40px -40px -40px -40px)}
+  .u.rapido,.cont.rapido{transition:none}
+  .cont.sigue{margin-top:0;padding-top:14px;border-top-left-radius:0;border-top-right-radius:0}
+  h1{margin:0 0 6px;font-size:2.1rem;line-height:1.2}
+  h4{margin:16px 0 6px;font-size:1.18rem}
+
+  /* cajas verdes del modelo */
+  .caja{position:relative;background:var(--verde-fondo);border:1.5px solid var(--verde-borde);
+    border-radius:8px;padding:20px 20px 10px;margin:26px 0 14px}
+  .caja>.titulo{position:absolute;top:-13px;left:12px;background:var(--verde-titulo);color:#fff;
+    font-weight:bold;padding:1px 12px;border-radius:5px;font-size:.92rem}
+  .caja.enunciado{color:var(--azul);margin-top:6px;padding-top:12px}
+  .caja p{margin:.3em 0 .5em}
+  .paso{margin:6px 0 10px}
+
+  /* frases del enunciado: subrayador (al pasar el ratón; doble clic = se queda fijado) */
+  .fr{border-radius:4px;padding:1px 1px;cursor:pointer;transition:background-color .15s ease;
+    -webkit-user-select:none;user-select:none;touch-action:manipulation;
+    -webkit-box-decoration-break:clone;box-decoration-break:clone}
+  .fr.c1{--hl:#FFE066} .fr.c2{--hl:#9BE9A8} .fr.c3{--hl:#8FD3FF}
+  .fr.c4{--hl:#FFA8D0} .fr.c5{--hl:#FFC47A} .fr.c6{--hl:#CDB4FF}
+  .fr.hov,.fr.fija{background-color:var(--hl)}
+
+  /* matrices con menores marcados en caja roja */
+  .ec{display:flex;align-items:center;justify-content:center;gap:.5em;margin:.6em 0;flex-wrap:wrap}
+  .mat{--w:2.5em;--h:1.7em;position:relative;display:inline-grid;
+    grid-template-columns:repeat(var(--nc),var(--w));grid-auto-rows:var(--h);
+    margin:1.1em .7em .2em;text-align:center}
+  .mat .c{display:flex;align-items:center;justify-content:center;white-space:nowrap}
+  .mat::before,.mat::after{content:"";position:absolute;top:-.15em;bottom:-.15em;width:.55em;border:2px solid #111}
+  .mat::before{left:-.7em;border-right:0;border-radius:60% 0 0 60%/50% 0 0 50%}
+  .mat::after{right:-.7em;border-left:0;border-radius:0 60% 60% 0/0 50% 50% 0}
+  .mat .bar{position:absolute;top:.1em;bottom:.1em;left:calc(var(--k) * var(--w));border-left:1.5px solid #111}
+  .nota{color:var(--gris);font-size:.9em}
+  b.res{color:var(--rojo)}
+  .fig{display:flex;justify-content:center;margin:.3em 0}
+  .fig svg{font-family:inherit;max-width:100%;height:auto}
+  span.az{color:var(--azul);font-weight:bold} span.ro{color:var(--rojo);font-weight:bold}
+  .katex-display{margin:.6em 0;overflow-x:auto;overflow-y:hidden}
+</style>
+</head>
+<body>
+<div class="barra-sup">
+  <span class="tit">Área de un triángulo y mediatriz</span>
+  <span class="ayuda">Clic o → para avanzar · clic en el tercio izquierdo o ← para retroceder</span>
+  <nav class="pestanas" id="pestanas" aria-label="Problemas"></nav>
+</div>
+<div id="libro"><div id="pista"></div><div id="lomo"></div></div>
+<div id="stage" style="position:absolute;left:-99999px;top:0;width:720px;visibility:hidden"></div>
+<div class="progreso">
+  <button class="nav" id="btnAtras" title="Retroceder (←)">‹</button>
+  <button class="nav" id="btnAdelante" title="Avanzar (→)">›</button>
+  <div class="tira" id="tira"><i id="relleno"></i></div>
+  <span id="contador"></span>
+</div>
+
+<script>
+/* ---------------------------------------------------------------------
+   Colores con papel matemático (macros de KaTeX, ver OPCIONES_MATE):
+     \az{ }  azul  → parte real  /  módulo
+     \ro{ }  rojo  → parte imaginaria  /  argumento
+     \ve{ }  verde → resultado intermedio destacado
+   --------------------------------------------------------------------- */
+const AZ = '#1414E6', RO = '#E01E1E', VE = '#2e9e2e', GR = '#888';
+
+/* Plano complejo en SVG.
+   pts: [{x, y, et, col, vec, dash}]   vec = flecha desde el origen
+   opts: {ext, tam, poligono, circ, arco:{r, a, col, et}, proy} */
+function plano(pts, opts = {}) {
+  const ext = opts.ext || 4, T = opts.tam || 340, k = T / (2 * ext), c = T / 2;
+  const X = x => c + x * k, Y = y => c - y * k;
+  let s = '<div class="fig"><svg viewBox="-22 -22 ' + (T + 44) + ' ' + (T + 44) + '" width="' + (T + 44) + '" height="' + (T + 44) + '">';
+  s += '<defs>' + [AZ, RO, VE, '#111', GR].map((col, i) =>
+    '<marker id="fl' + i + '" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="' + col + '"/></marker>').join('') + '</defs>';
+  const mk = col => 'url(#fl' + [AZ, RO, VE, '#111', GR].indexOf(col) + ')';
+  for (let i = -ext; i <= ext; i++) {
+    if (!i) continue;
+    s += '<line x1="' + X(i) + '" y1="0" x2="' + X(i) + '" y2="' + T + '" stroke="#eee"/>';
+    s += '<line x1="0" y1="' + Y(i) + '" x2="' + T + '" y2="' + Y(i) + '" stroke="#eee"/>';
+    s += '<text x="' + X(i) + '" y="' + (c + 16) + '" font-size="11" text-anchor="middle" fill="#999">' + i + '</text>';
+    s += '<text x="' + (c - 6) + '" y="' + (Y(i) + 4) + '" font-size="11" text-anchor="end" fill="#999">' + i + '</text>';
+  }
+  s += '<line x1="0" y1="' + c + '" x2="' + T + '" y2="' + c + '" stroke="#111" stroke-width="1.3" marker-end="' + mk('#111') + '"/>';
+  s += '<line x1="' + c + '" y1="' + T + '" x2="' + c + '" y2="0" stroke="#111" stroke-width="1.3" marker-end="' + mk('#111') + '"/>';
+  s += '<text x="' + (T + 4) + '" y="' + (c - 8) + '" font-size="14" font-style="italic">x</text>';
+  s += '<text x="' + (c + 8) + '" y="6" font-size="14" font-style="italic">y</text>';
+  if (opts.circ) s += '<circle cx="' + c + '" cy="' + c + '" r="' + opts.circ * k + '" fill="none" stroke="#bbb" stroke-dasharray="4 4"/>';
+  if (opts.poligono) s += '<polygon points="' + pts.map(p => X(p.x) + ',' + Y(p.y)).join(' ') + '" fill="rgba(46,158,46,.08)" stroke="' + VE + '" stroke-width="1.5"/>';
+  if (opts.arco) {
+    const { r, a, col, et } = opts.arco, rad = a * Math.PI / 180;
+    s += '<path d="M' + X(r) + ',' + Y(0) + ' A' + r * k + ',' + r * k + ' 0 ' + (a > 180 ? 1 : 0) + ',0 ' + X(r * Math.cos(rad)) + ',' + Y(r * Math.sin(rad)) + '" fill="none" stroke="' + col + '" stroke-width="2"/>';
+    const m = rad / 2;
+    s += '<text x="' + X((r + .45) * Math.cos(m)) + '" y="' + (Y((r + .45) * Math.sin(m)) + 5) + '" font-size="16" font-style="italic" fill="' + col + '" text-anchor="middle">' + et + '</text>';
+  }
+  (opts.poligonos || []).forEach(pg => {
+    s += '<polygon points="' + pg.pts.map(q => X(q[0]) + ',' + Y(q[1])).join(' ') + '" fill="rgba(46,158,46,.10)" stroke="' + (pg.col || VE) + '" stroke-width="1.5"/>';
+  });
+  (opts.lineas || []).forEach(l => {
+    s += '<line x1="' + X(l.x1) + '" y1="' + Y(l.y1) + '" x2="' + X(l.x2) + '" y2="' + Y(l.y2) + '" stroke="' + (l.col || '#111') + '" stroke-width="' + (l.w || 1.5) + '"' + (l.dash ? ' stroke-dasharray="5 4"' : '') + '/>';
+  });
+  (opts.flechas || []).forEach(f => {
+    s += '<line x1="' + X(f.x0 || 0) + '" y1="' + Y(f.y0 || 0) + '" x2="' + X(f.x) + '" y2="' + Y(f.y) + '" stroke="' + f.col + '" stroke-width="2.2" marker-end="' + mk(f.col) + '"/>';
+  });
+  pts.forEach(p => {
+    const col = p.col || '#111';
+    if (opts.proy) {
+      s += '<line x1="' + X(p.x) + '" y1="' + Y(p.y) + '" x2="' + X(p.x) + '" y2="' + c + '" stroke="' + AZ + '" stroke-dasharray="4 3"/>';
+      s += '<line x1="' + X(p.x) + '" y1="' + Y(p.y) + '" x2="' + c + '" y2="' + Y(p.y) + '" stroke="' + RO + '" stroke-dasharray="4 3"/>';
+    }
+    if (p.vec) s += '<line x1="' + c + '" y1="' + c + '" x2="' + X(p.x) + '" y2="' + Y(p.y) + '" stroke="' + col + '" stroke-width="2"' + (p.dash ? ' stroke-dasharray="5 4"' : '') + ' marker-end="' + mk(col) + '"/>';
+    s += '<circle cx="' + X(p.x) + '" cy="' + Y(p.y) + '" r="4" fill="' + col + '"/>';
+    if (p.et) {
+      const dx = p.dx != null ? p.dx : (p.x >= 0 ? 8 : -8), dy = p.dy != null ? p.dy : (p.y >= 0 ? -8 : 18);
+      s += '<text x="' + (X(p.x) + dx) + '" y="' + (Y(p.y) + dy) + '" font-size="17" fill="' + col + '" text-anchor="' + (dx >= 0 ? 'start' : 'end') + '">' + p.et + '</text>';
+    }
+  });
+  return s + '</svg></div>';
+}
+const R2 = Math.SQRT2, R3 = Math.sqrt(3);
+
+/* =====================================================================
+   SECCIONES
+   ===================================================================== */
+/* Triángulo con base AB (azul), recta AB prolongada (gris) y altura desde C (rojo) */
+function recortar(p, d, ext) {
+  let t0 = -1e9, t1 = 1e9;
+  for (let j = 0; j < 2; j++) {
+    if (Math.abs(d[j]) < 1e-12) continue;
+    let a = (-ext - p[j]) / d[j], b = (ext - p[j]) / d[j];
+    if (a > b) [a, b] = [b, a];
+    t0 = Math.max(t0, a); t1 = Math.min(t1, b);
+  }
+  return { x1: p[0] + t0 * d[0], y1: p[1] + t0 * d[1], x2: p[0] + t1 * d[0], y2: p[1] + t1 * d[1] };
+}
+function tri(A, B, C, o = {}) {
+  const ext = o.ext || 7, u = [B[0] - A[0], B[1] - A[1]];
+  const t = ((C[0] - A[0]) * u[0] + (C[1] - A[1]) * u[1]) / (u[0] * u[0] + u[1] * u[1]);
+  const H = [A[0] + t * u[0], A[1] + t * u[1]];
+  const d = o.d || {};
+  const P = (q, et, col, dd) => Object.assign({ x: q[0], y: q[1], et, col }, dd ? { dx: dd[0], dy: dd[1] } : {});
+  const lineas = [Object.assign(recortar(A, u, ext), { col: GR, dash: true, w: 1.2 }),
+                  { x1: A[0], y1: A[1], x2: B[0], y2: B[1], col: AZ, w: 3.5 }];
+  if (Math.hypot(C[0] - H[0], C[1] - H[1]) > 1e-9)
+    lineas.push({ x1: C[0], y1: C[1], x2: H[0], y2: H[1], col: RO, w: 2.2, dash: true });
+  return plano([P(A, 'A', '#111', d.A), P(B, 'B', '#111', d.B), P(C, 'C', '#111', d.C)],
+    { ext, lineas, poligonos: o.sinPoligono ? [] : [{ pts: [A, B, C] }] });
+}
+
+const EJERCICIOS = [
+
+  /* ===================== Teoría · Área ===================== */
+  {
+    titulo: "Área de un triángulo", pest: "Área: teoría",
+    enunciado: String.raw`<p>Tomamos un lado, por ejemplo $AB$, como <span class="az">base</span>. La <span class="ro">altura</span> es la distancia del tercer vértice $C$ a la recta que contiene la base.</p>
+      $$\text{Área}=\frac{\az{\text{base}}\cdot\ro{\text{altura}}}{2}$$`,
+    pasos: [
+      { caja: '1. Base: módulo del vector AB',
+        html: String.raw`$$\vec{AB}=B-A=\ro{(u_1,u_2)}$$
+          $$\az{\text{base}}=\az{|\vec{AB}|}=\sqrt{u_1^2+u_2^2}$$` },
+      { caja: '2. Recta que contiene la base',
+        html: String.raw`<p>Pasa por el punto $\az{A(a_1,a_2)}$ con vector director $\vec{AB}=\ro{(u_1,u_2)}$. Escribimos la ecuación continua y la pasamos a forma general:</p>
+          $$\frac{x-\az{a_1}}{\ro{u_1}}=\frac{y-\az{a_2}}{\ro{u_2}}\;\Longrightarrow\;r:\;Ax+By+C=0$$` },
+      { caja: '3. Altura: distancia de C a la recta',
+        html: String.raw`<p>Distancia de un punto $P(x_0,y_0)$ a la recta $r:\;Ax+By+C=0$:</p>
+          $$d(P,r)=\frac{|Ax_0+By_0+C|}{\sqrt{A^2+B^2}}$$
+          <p>La altura es esa distancia con $P=C$, el tercer vértice: $\;\ro{h}=d(C,r)$.</p>` },
+      { caja: '4. Área',
+        html: String.raw`$$\text{Área}=\frac{\az{|\vec{AB}|}\cdot\ro{h}}{2}$$` +
+          tri([1, 1], [5, 2], [2, 6], { d: { A: [-8, 16], C: [-10, -6] } }) },
+      { titulo: 'Si la altura sale 0',
+        html: String.raw`<p>Entonces $C$ está sobre la recta $AB$: los tres puntos están <b>alineados</b> y no forman triángulo.</p>` }
+    ]
+  },
+  /* ===================== Teoría · Mediatriz ===================== */
+  {
+    titulo: "Mediatriz de un segmento", pest: "Mediatriz: teoría",
+    enunciado: String.raw`<p>La <b>mediatriz</b> del segmento $AB$ es el conjunto de puntos del plano que están <b>a la misma distancia</b> de $A$ que de $B$.</p>`,
+    pasos: [
+      { caja: 'Planteamiento',
+        html: String.raw`<p>Un punto cualquiera $P(x,y)$ está en la mediatriz si</p>
+          $$d(P,A)=d(P,B)$$
+          $$\sqrt{(x-a_1)^2+(y-a_2)^2}=\sqrt{(x-b_1)^2+(y-b_2)^2}$$` },
+      { titulo: 'Método',
+        html: String.raw`<p>1. Elevamos al cuadrado los dos miembros (desaparecen las raíces).</p>
+          <p>2. Desarrollamos los cuadrados: $\ve{x^2}$ y $\ve{y^2}$ aparecen a los dos lados y <b>se van</b>.</p>
+          <p>3. Pasamos todo a un miembro y simplificamos: queda la ecuación general de una <b>recta</b>.</p>` },
+      { caja: 'Comprobación',
+        html: String.raw`<p>La mediatriz pasa por el <b>punto medio</b> $M=\left(\dfrac{a_1+b_1}{2},\dfrac{a_2+b_2}{2}\right)$ y es <b>perpendicular</b> a $AB$: su vector normal $(A,B)$ es proporcional a $\vec{AB}$.</p>` }
+    ]
+  },
+
+
+  /* ===================== ÁREA 1 ===================== */
+  {
+    titulo: "Área · Ejercicio 1", pest: "Área 1",
+    enunciado: String.raw`<p>Calcula el área del triángulo de vértices <span class="fr c1" data-g="1">$A(1,1)$, $B(5,2)$ y $C(2,6)$</span> tomando <span class="fr c2" data-g="2">$AB$ como base</span>.</p>`,
+    pasos: [
+      { titulo: 'Base: módulo de $\\vec{AB}$',
+        html: String.raw`$$\vec{AB}=(5-1,\,2-1)=\ro{(4,1)}$$
+          $$\az{|\vec{AB}|}=\sqrt{4^2+1^2}=\az{\sqrt{17}}$$` },
+      { titulo: 'Recta que pasa por $A$ y $B$',
+        html: String.raw`<p>Punto $\az{A(1,1)}$, vector director $\ro{(4,1)}$:</p>
+          $$\frac{x-\az{1}}{\ro{4}}=\frac{y-\az{1}}{\ro{1}}$$
+          $$\Rightarrow\;x-1=4y-4\;\Rightarrow\;r:\;x-4y+3=0$$` },
+      { titulo: 'Altura: distancia de $C(2,6)$ a $r$',
+        html: String.raw`<p>Distancia de un punto $P(x_0,y_0)$ a la recta $r:\;Ax+By+C=0$:</p>
+          $$d(P,r)=\frac{|Ax_0+By_0+C|}{\sqrt{A^2+B^2}}$$
+          $$\ro{h}=d(C,r)=\frac{|1\cdot2-4\cdot6+3|}{\sqrt{1^2+(-4)^2}}=\frac{|-19|}{\sqrt{17}}=\ro{\frac{19}{\sqrt{17}}}$$` },
+      { caja: 'Solución',
+        html: String.raw`$$\text{Área}=\frac{\az{\sqrt{17}}\cdot\ro{\dfrac{19}{\sqrt{17}}}}{2}=\frac{19}{2}=9{,}5\ \text{u}^2$$` +
+          tri([1, 1], [5, 2], [2, 6], { d: { A: [-8, 16], C: [-10, -6] } }) }
+    ]
+  },
+  {
+    titulo: "Área · Ejercicio 2", pest: "Área 2",
+    enunciado: String.raw`<p>Calcula el área del triángulo de vértices <span class="fr c1" data-g="1">$A(-2,1)$, $B(3,-1)$ y $C(1,4)$</span> tomando <span class="fr c2" data-g="2">$AB$ como base</span>.</p>`,
+    pasos: [
+      { titulo: 'Base: módulo de $\\vec{AB}$',
+        html: String.raw`$$\vec{AB}=(3-(-2),\,-1-1)=\ro{(5,-2)}$$
+          $$\az{|\vec{AB}|}=\sqrt{5^2+(-2)^2}=\az{\sqrt{29}}$$` },
+      { titulo: 'Recta que pasa por $A$ y $B$',
+        html: String.raw`<p>Punto $\az{A(-2,1)}$, vector director $\ro{(5,-2)}$:</p>
+          $$\frac{x-(\az{-2})}{\ro{5}}=\frac{y-\az{1}}{\ro{-2}}$$
+          $$\Rightarrow\;-2(x+2)=5(y-1)\;\Rightarrow\;-2x-4=5y-5\;\Rightarrow\;r:\;2x+5y-1=0$$` },
+      { titulo: 'Altura: distancia de $C(1,4)$ a $r$',
+        html: String.raw`<p>Distancia de un punto $P(x_0,y_0)$ a la recta $r:\;Ax+By+C=0$:</p>
+          $$d(P,r)=\frac{|Ax_0+By_0+C|}{\sqrt{A^2+B^2}}$$
+          $$\ro{h}=d(C,r)=\frac{|2\cdot1+5\cdot4-1|}{\sqrt{2^2+5^2}}=\ro{\frac{21}{\sqrt{29}}}$$` },
+      { caja: 'Solución',
+        html: String.raw`$$\text{Área}=\frac{\az{\sqrt{29}}\cdot\ro{\dfrac{21}{\sqrt{29}}}}{2}=\frac{21}{2}=10{,}5\ \text{u}^2$$` +
+          tri([-2, 1], [3, -1], [1, 4], { ext: 5 }) }
+    ]
+  },
+  {
+    titulo: "Área · Ejercicio 3", pest: "Área 3",
+    enunciado: String.raw`<p>Calcula el área del triángulo de vértices <span class="fr c1" data-g="1">$A(0,0)$, $B(6,0)$ y $C(2,5)$</span> tomando <span class="fr c2" data-g="2">$AB$ como base</span>.</p>`,
+    pasos: [
+      { titulo: 'Base: módulo de $\\vec{AB}$',
+        html: String.raw`$$\vec{AB}=(6-0,\,0-0)=\ro{(6,0)}$$
+          $$\az{|\vec{AB}|}=\sqrt{6^2+0^2}=\az{6}$$` },
+      { titulo: 'Recta que pasa por $A$ y $B$',
+        html: String.raw`<p>Punto $\az{A(0,0)}$, vector director $\ro{(6,0)}$. La segunda componente es $\ro{0}$, así que no podemos dividir entre ella en la ecuación continua. Pero los dos puntos tienen ordenada $0$: la recta es el eje $X$.</p>
+          $$r:\;y=0\qquad(A=0,\;B=1,\;C=0)$$` },
+      { titulo: 'Altura: distancia de $C(2,5)$ a $r$',
+        html: String.raw`<p>Distancia de un punto $P(x_0,y_0)$ a la recta $r:\;Ax+By+C=0$:</p>
+          $$d(P,r)=\frac{|Ax_0+By_0+C|}{\sqrt{A^2+B^2}}$$
+          $$\ro{h}=d(C,r)=\frac{|0\cdot2+1\cdot5+0|}{\sqrt{0^2+1^2}}=\ro{5}$$` },
+      { caja: 'Solución',
+        html: String.raw`$$\text{Área}=\frac{\az{6}\cdot\ro{5}}{2}=15\ \text{u}^2$$` +
+          tri([0, 0], [6, 0], [2, 5], { d: { A: [-8, 16], B: [6, 16] } }) }
+    ]
+  },
+  {
+    titulo: "Área · Ejercicio 4", pest: "Área 4",
+    enunciado: String.raw`<p>Calcula el área del triángulo de vértices <span class="fr c1" data-g="1">$A(2,-1)$, $B(-1,3)$ y $C(4,5)$</span> tomando <span class="fr c2" data-g="2">$AB$ como base</span>.</p>`,
+    pasos: [
+      { titulo: 'Base: módulo de $\\vec{AB}$',
+        html: String.raw`$$\vec{AB}=(-1-2,\,3-(-1))=\ro{(-3,4)}$$
+          $$\az{|\vec{AB}|}=\sqrt{(-3)^2+4^2}=\az{5}$$` },
+      { titulo: 'Recta que pasa por $A$ y $B$',
+        html: String.raw`<p>Punto $\az{A(2,-1)}$, vector director $\ro{(-3,4)}$:</p>
+          $$\frac{x-\az{2}}{\ro{-3}}=\frac{y-(\az{-1})}{\ro{4}}$$
+          $$\Rightarrow\;4(x-2)=-3(y+1)\;\Rightarrow\;4x-8=-3y-3\;\Rightarrow\;r:\;4x+3y-5=0$$` },
+      { titulo: 'Altura: distancia de $C(4,5)$ a $r$',
+        html: String.raw`<p>Distancia de un punto $P(x_0,y_0)$ a la recta $r:\;Ax+By+C=0$:</p>
+          $$d(P,r)=\frac{|Ax_0+By_0+C|}{\sqrt{A^2+B^2}}$$
+          $$\ro{h}=d(C,r)=\frac{|4\cdot4+3\cdot5-5|}{\sqrt{4^2+3^2}}=\frac{26}{5}=\ro{5{,}2}$$` },
+      { caja: 'Solución',
+        html: String.raw`$$\text{Área}=\frac{\az{5}\cdot\ro{\dfrac{26}{5}}}{2}=\frac{26}{2}=13\ \text{u}^2$$` +
+          tri([2, -1], [-1, 3], [4, 5], { ext: 6 }) }
+    ]
+  },
+  {
+    titulo: "Área · Ejercicio 5", pest: "Área 5",
+    enunciado: String.raw`<p>Los puntos <span class="fr c1" data-g="1">$A(1,2)$, $B(4,3)$ y $C(k,6)$</span> son los vértices de un triángulo. <span class="fr c2" data-g="2">Halla $k$ para que su área sea $7\ \text{u}^2$</span>, tomando $AB$ como base.</p>`,
+    pasos: [
+      { titulo: 'Base: módulo de $\\vec{AB}$',
+        html: String.raw`$$\vec{AB}=(4-1,\,3-2)=\ro{(3,1)}$$
+          $$\az{|\vec{AB}|}=\sqrt{3^2+1^2}=\az{\sqrt{10}}$$` },
+      { titulo: 'Recta que pasa por $A$ y $B$',
+        html: String.raw`<p>Punto $\az{A(1,2)}$, vector director $\ro{(3,1)}$:</p>
+          $$\frac{x-\az{1}}{\ro{3}}=\frac{y-\az{2}}{\ro{1}}$$
+          $$\Rightarrow\;x-1=3y-6\;\Rightarrow\;r:\;x-3y+5=0$$` },
+      { titulo: 'Altura: distancia de $C(k,6)$ a $r$',
+        html: String.raw`<p>Distancia de un punto $P(x_0,y_0)$ a la recta $r:\;Ax+By+C=0$:</p>
+          $$d(P,r)=\frac{|Ax_0+By_0+C|}{\sqrt{A^2+B^2}}$$
+          $$\ro{h}=d(C,r)=\frac{|1\cdot k-3\cdot6+5|}{\sqrt{1^2+(-3)^2}}=\ro{\frac{|k-13|}{\sqrt{10}}}$$` },
+      { titulo: 'Igualamos el área a 7',
+        html: String.raw`$$\frac{\az{\sqrt{10}}\cdot\ro{\dfrac{|k-13|}{\sqrt{10}}}}{2}=7\;\Rightarrow\;|k-13|=14$$
+          $$k-13=14\;\Rightarrow\;k=27\qquad\qquad k-13=-14\;\Rightarrow\;k=-1$$
+          <p class="nota">El valor absoluto da dos posibilidades: $C$ puede estar a un lado o al otro de la recta $AB$.</p>` },
+      { caja: 'Solución',
+        html: String.raw`$$k=-1\qquad\text{o}\qquad k=27$$` +
+          tri([1, 2], [4, 3], [-1, 6], { d: { A: [6, 18], C: [-8, -8] } }) }
+    ]
+  },
+  {
+    titulo: "Área · Ejercicio 6", pest: "Área 6",
+    enunciado: String.raw`<p>Calcula el área del triángulo de vértices <span class="fr c1" data-g="1">$A(1,1)$, $B(3,5)$ y $C(4,7)$</span> tomando <span class="fr c2" data-g="2">$AB$ como base</span>. ¿Qué ocurre?</p>`,
+    pasos: [
+      { titulo: 'Base: módulo de $\\vec{AB}$',
+        html: String.raw`$$\vec{AB}=(3-1,\,5-1)=\ro{(2,4)}$$
+          $$\az{|\vec{AB}|}=\sqrt{2^2+4^2}=\az{\sqrt{20}}=\az{2\sqrt5}$$` },
+      { titulo: 'Recta que pasa por $A$ y $B$',
+        html: String.raw`<p>Punto $\az{A(1,1)}$, vector director $\ro{(2,4)}$:</p>
+          $$\frac{x-\az{1}}{\ro{2}}=\frac{y-\az{1}}{\ro{4}}$$
+          $$\Rightarrow\;4(x-1)=2(y-1)\;\Rightarrow\;4x-2y-2=0\;\Rightarrow\;r:\;2x-y-1=0$$` },
+      { titulo: 'Altura: distancia de $C(4,7)$ a $r$',
+        html: String.raw`<p>Distancia de un punto $P(x_0,y_0)$ a la recta $r:\;Ax+By+C=0$:</p>
+          $$d(P,r)=\frac{|Ax_0+By_0+C|}{\sqrt{A^2+B^2}}$$
+          $$\ro{h}=d(C,r)=\frac{|2\cdot4-1\cdot7-1|}{\sqrt{2^2+(-1)^2}}=\frac{0}{\sqrt5}=\ro{0}$$` },
+      { caja: 'Solución',
+        html: String.raw`<p>La altura es $0$: el punto $C$ está <b>sobre la recta</b> $AB$. Los tres puntos están alineados, no forman triángulo y el área es $0$.</p>` +
+          tri([1, 1], [3, 5], [4, 7], { ext: 8, sinPoligono: true, d: { C: [-10, -6] } }) }
+    ]
+  },
+
+  /* ===================== MEDIATRIZ 1 ===================== */
+  {
+    titulo: "Mediatriz · Ejercicio 1", pest: "Mediatriz 1",
+    enunciado: String.raw`<p>Halla la ecuación de la mediatriz del segmento de extremos <span class="fr c1" data-g="1">$A(1,2)$ y $B(3,4)$</span>, <span class="fr c2" data-g="2">imponiendo que un punto $P(x,y)$ esté a la misma distancia de $A$ y de $B$</span>.</p>`,
+    pasos: [
+      { titulo: 'Planteamos $d(P,A)=d(P,B)$',
+        html: String.raw`$$\sqrt{(x-1)^2+(y-2)^2}=\sqrt{(x-3)^2+(y-4)^2}$$` },
+      { titulo: 'Elevamos al cuadrado y desarrollamos',
+        html: String.raw`$$(x-1)^2+(y-2)^2=(x-3)^2+(y-4)^2$$
+          $$\ve{x^2}-2x+1+\ve{y^2}-4y+4=\ve{x^2}-6x+9+\ve{y^2}-8y+16$$` },
+      { titulo: 'Simplificamos',
+        html: String.raw`$$-2x-4y+5=-6x-8y+25\;\Rightarrow\;4x+4y-20=0$$` },
+      { caja: 'Solución', html: String.raw`$$x+y-5=0$$` },
+      { titulo: 'Comprobación',
+        html: String.raw`<p>Punto medio $M(2,3)$: $\;2+3-5=0$ ✓. &nbsp; Vector normal $(1,1)\parallel\vec{AB}=(2,2)$ ✓</p>` +
+          plano([{ x: 1, y: 2, et: 'A', dx: -8 }, { x: 3, y: 4, et: 'B' }, { x: 2, y: 3, et: 'M', col: VE, dx: -10, dy: -6 }],
+            { ext: 6, lineas: [{ x1: 1, y1: 2, x2: 3, y2: 4, col: '#111', w: 2.5 }, { x1: -1, y1: 6, x2: 6, y2: -1, col: RO, w: 2 }] }) }
+    ]
+  },
+  {
+    titulo: "Mediatriz · Ejercicio 2", pest: "Mediatriz 2",
+    enunciado: String.raw`<p>Halla la ecuación de la mediatriz del segmento de extremos <span class="fr c1" data-g="1">$A(-1,3)$ y $B(5,1)$</span>, <span class="fr c2" data-g="2">imponiendo que un punto $P(x,y)$ esté a la misma distancia de $A$ y de $B$</span>.</p>`,
+    pasos: [
+      { titulo: 'Planteamos $d(P,A)=d(P,B)$',
+        html: String.raw`$$\sqrt{(x+1)^2+(y-3)^2}=\sqrt{(x-5)^2+(y-1)^2}$$` },
+      { titulo: 'Elevamos al cuadrado y desarrollamos',
+        html: String.raw`$$(x+1)^2+(y-3)^2=(x-5)^2+(y-1)^2$$
+          $$\ve{x^2}+2x+1+\ve{y^2}-6y+9=\ve{x^2}-10x+25+\ve{y^2}-2y+1$$` },
+      { titulo: 'Simplificamos',
+        html: String.raw`$$2x-6y+10=-10x-2y+26\;\Rightarrow\;12x-4y-16=0$$` },
+      { caja: 'Solución', html: String.raw`$$3x-y-4=0$$` },
+      { titulo: 'Comprobación',
+        html: String.raw`<p>Punto medio $M(2,2)$: $\;6-2-4=0$ ✓. &nbsp; Vector normal $(3,-1)\parallel\vec{AB}=(6,-2)$ ✓</p>` +
+          plano([{ x: -1, y: 3, et: 'A' }, { x: 5, y: 1, et: 'B' }, { x: 2, y: 2, et: 'M', col: VE, dx: 8, dy: 18 }],
+            { ext: 6, lineas: [{ x1: -1, y1: 3, x2: 5, y2: 1, col: '#111', w: 2.5 }, { x1: -2 / 3, y1: -6, x2: 10 / 3, y2: 6, col: RO, w: 2 }] }) }
+    ]
+  },
+  {
+    titulo: "Mediatriz · Ejercicio 3", pest: "Mediatriz 3",
+    enunciado: String.raw`<p>Halla la ecuación de la mediatriz del segmento de extremos <span class="fr c1" data-g="1">$A(2,-3)$ y $B(-4,1)$</span>, <span class="fr c2" data-g="2">imponiendo que un punto $P(x,y)$ esté a la misma distancia de $A$ y de $B$</span>.</p>`,
+    pasos: [
+      { titulo: 'Planteamos $d(P,A)=d(P,B)$',
+        html: String.raw`$$\sqrt{(x-2)^2+(y+3)^2}=\sqrt{(x+4)^2+(y-1)^2}$$` },
+      { titulo: 'Elevamos al cuadrado y desarrollamos',
+        html: String.raw`$$(x-2)^2+(y+3)^2=(x+4)^2+(y-1)^2$$
+          $$\ve{x^2}-4x+4+\ve{y^2}+6y+9=\ve{x^2}+8x+16+\ve{y^2}-2y+1$$` },
+      { titulo: 'Simplificamos',
+        html: String.raw`$$-4x+6y+13=8x-2y+17\;\Rightarrow\;-12x+8y-4=0$$
+          <p>Dividimos entre $-4$:</p>` },
+      { caja: 'Solución', html: String.raw`$$3x-2y+1=0$$` },
+      { titulo: 'Comprobación',
+        html: String.raw`<p>Punto medio $M(-1,-1)$: $\;-3+2+1=0$ ✓. &nbsp; Vector normal $(3,-2)\parallel\vec{AB}=(-6,4)$ ✓</p>` +
+          plano([{ x: 2, y: -3, et: 'A' }, { x: -4, y: 1, et: 'B' }, { x: -1, y: -1, et: 'M', col: VE, dx: -12, dy: -4 }],
+            { ext: 6, lineas: [{ x1: 2, y1: -3, x2: -4, y2: 1, col: '#111', w: 2.5 }, { x1: -13 / 3, y1: -6, x2: 11 / 3, y2: 6, col: RO, w: 2 }] }) }
+    ]
+  }
+];
+
+
+/* ===================================================================== */
+const OPCIONES_MATE = {
+  delimiters: [
+    {left: "$$", right: "$$", display: true},
+    {left: "$",  right: "$",  display: false}
+  ],
+  macros: {
+    "\\az": "\\textcolor{##1414E6}{#1}",
+    "\\ro": "\\textcolor{##E01E1E}{#1}",
+    "\\ve": "\\textcolor{##2e9e2e}{#1}"
+  },
+  throwOnError: false,
+  strict: false
+};
+const $ = id => document.getElementById(id);
+function mate(el) { if (window.renderMathInElement) renderMathInElement(el, OPCIONES_MATE); }
+
+/* ---------------------------------------------------------------------
+   MOTOR DEL LIBRO
+   - Cada ejercicio se trocea en "unidades" (un párrafo, una fórmula, una
+     matriz...). Cada clic escribe la siguiente sección.
+   - Las unidades se reparten en páginas de tamaño fijo (como un libro).
+   - Se ven dos páginas. Cuando se llena la de la derecha, pasa a ser la
+     de la izquierda y aparece una página nueva a la derecha.
+   --------------------------------------------------------------------- */
+const LW = 800;                     // ancho lógico de una página (px)
+let actual = 0;                     // ejercicio activo
+let s = 0;                          // unidades escritas
+let G = {};                         // geometría
+let libro = null;                   // {unidades, paginas}
+let Lprev = 0;
+
+function geometria() {
+  const W = $("libro").clientWidth, H = $("libro").clientHeight;
+  const Sw = W / 2, k = (Sw - 20) / LW;
+  G = { W, H, Sw, k, LH: (H - 20) / k };
+}
+
+/* trocea un ejercicio en secciones y unidades (se hace una sola vez) */
+function extraer(e) {
+  if (e._sec) return e._sec;
+  const stage = $("stage"), secs = [];
+  const add = (tipo, cab, html, salto, mismo) => {
+    const d = document.createElement("div");
+    d.innerHTML = html;
+    stage.appendChild(d);
+    mate(d);
+    const unidades = [];
+    d.childNodes.forEach(n => {
+      if (n.nodeType === 1) unidades.push(n);
+      else if (n.nodeType === 3 && n.textContent.trim()) {
+        const sp = document.createElement("span"); sp.textContent = n.textContent; unidades.push(sp);
+      }
+    });
+    let cabHTML = null;
+    if (cab) { const c = document.createElement("div"); c.innerHTML = cab; mate(c); cabHTML = c.innerHTML; }
+    secs.push({ tipo, cabHTML, unidades, salto: !!salto, mismo: !!mismo });
+  };
+  add("titulo", null, "<h1>" + e.titulo + "</h1>");
+  add("enun", null, e.enunciado, false, true);      // título y enunciado salen juntos con un clic
+  e.pasos.forEach(p => add(p.caja ? "caja" : "paso", p.caja || p.titulo, p.html, p.caja && /^Si /.test(p.caja)));
+  stage.innerHTML = "";
+  /* un "tic" = un clic. Cada sección es un bloque; dentro de una fila de menores
+     (.fila-menores) cada .sub sale con su propio clic */
+  let base = 0;
+  secs.forEach(sc => {
+    let cur = sc.mismo ? base : base + 1, nuevo = false;
+    sc.unidades = sc.unidades.map(n => {
+      if (nuevo) { cur++; nuevo = false; }
+      const o = { n, t: cur, subs: [] };
+      if (n.classList && n.classList.contains("fila-menores")) {
+        n.querySelectorAll(".sub").forEach(sb => { cur++; o.subs.push({ n: sb, t: cur }); });
+        nuevo = true;
+      }
+      return o;
+    });
+    base = cur;
+  });
+  e._T = base;
+  e._sec = secs;
+  return secs;
+}
+
+function crearCont(sc, sigue) {
+  const c = document.createElement("div");
+  c.className = "cont";
+  if (sc.tipo === "caja") {
+    c.classList.add("caja");
+    if (!sigue) c.insertAdjacentHTML("afterbegin", '<span class="titulo">' + sc.cabHTML + "</span>");
+  } else if (sc.tipo === "paso") {
+    c.classList.add("paso");
+    if (!sigue) c.insertAdjacentHTML("afterbegin", "<h4>" + sc.cabHTML + "</h4>");
+  } else if (sc.tipo === "enun") {
+    c.classList.add("caja", "enunciado");
+  }
+  if (sigue) c.classList.add("sigue");
+  return c;
+}
+
+/* una fórmula más ancha que la página se reduce hasta caber */
+function ajustar(u) {
+  if (u.classList && u.classList.contains("fila-menores")) {
+    u.style.zoom = "";
+    if (u.scrollWidth > u.clientWidth + 2) u.style.zoom = String(Math.max(.55, u.clientWidth / u.scrollWidth * .97));
+  }
+  u.querySelectorAll(".katex-display").forEach(d => {
+    const k = d.firstElementChild;
+    if (!k) return;
+    k.style.zoom = "";
+    if (d.scrollWidth > d.clientWidth + 2) k.style.zoom = String(Math.max(.55, d.clientWidth / d.scrollWidth * .98));
+  });
+}
+
+/* reparte las unidades en páginas del tamaño actual */
+function paginar(secs, T) {
+  secs.T = T;
+  const pista = $("pista");
+  pista.innerHTML = "";
+  const paginas = [], unidades = [];
+  const nueva = () => {
+    const hoja = document.createElement("div");
+    hoja.className = "hoja";
+    hoja.style.cssText = "left:" + (paginas.length * G.Sw) + "px;width:" + G.Sw + "px;height:" + G.H + "px";
+    const pag = document.createElement("div");
+    pag.className = "pag";
+    pag.style.cssText = "width:" + LW + "px;height:" + G.LH + "px;transform:scale(" + G.k + ")";
+    const cu = document.createElement("div");
+    cu.className = "cuerpo";
+    cu.style.height = (G.LH - 34 - 56) + "px";
+    const num = document.createElement("div");
+    num.className = "num"; num.textContent = paginas.length + 1;
+    pag.append(cu, num); hoja.appendChild(pag); pista.appendChild(hoja);
+    const o = { hoja, cu };
+    paginas.push(o);
+    return o;
+  };
+  let pg = nueva();
+  const desborda = () => pg.cu.scrollHeight > pg.cu.clientHeight + 1;
+  secs.forEach(sc => {
+    if (sc.salto && pg.cu.children.length) pg = nueva();
+    let cont = crearCont(sc, false), puestas = 0;
+    pg.cu.appendChild(cont);
+    /* un bloque (lo que sale con un clic) nunca se parte entre dos páginas */
+    const bloques = [];
+    sc.unidades.forEach(un => {
+      const ult = bloques[bloques.length - 1];
+      if (ult && ult[0].t === un.t) ult.push(un); else bloques.push([un]);
+    });
+    bloques.forEach(bl => {
+      bl.forEach(un => {
+        un.n.classList.add("u"); un.n.classList.remove("on");
+        un.subs.forEach(sb => { sb.n.classList.add("u"); sb.n.classList.remove("on"); });
+        cont.appendChild(un.n);
+      });
+      bl.forEach(un => ajustar(un.n));
+      if (desborda()) {
+        bl.forEach(un => cont.removeChild(un.n));
+        if (!puestas) pg.cu.removeChild(cont);
+        if (pg.cu.children.length) pg = nueva();     // página nueva solo si la actual ya tiene algo
+        cont = crearCont(sc, puestas > 0);
+        pg.cu.appendChild(cont);
+        bl.forEach(un => cont.appendChild(un.n));
+        bl.forEach(un => ajustar(un.n));
+      }
+      puestas += bl.length;
+      const pi = paginas.indexOf(pg);
+      bl.forEach(un => {
+        unidades.push({ u: un.n, cont, pag: pi, t: un.t, on: false });
+        un.subs.forEach(sb => unidades.push({ u: sb.n, cont, pag: pi, t: sb.t, on: false }));
+      });
+    });
+  });
+  libro = { unidades, paginas, T: secs.T };
+}
+
+/* pone al día lo que se ve según s */
+function aplicar(anim) {
+  const U = libro.unidades;
+  s = Math.max(0, Math.min(s, libro.T));
+  const conts = new Map();
+  U.forEach((o, i) => {
+    const on = o.t <= s;
+    if (on !== o.on) {
+      o.on = on;
+      if (on) { o.u.classList.remove("rapido"); o.u.classList.add("on"); }
+      else { o.u.classList.add("rapido"); o.u.classList.remove("on"); }
+    }
+    if (on) conts.set(o.cont, true); else if (!conts.has(o.cont)) conts.set(o.cont, false);
+  });
+  conts.forEach((v, c) => {
+    if (v) { c.classList.remove("rapido"); c.classList.add("on"); }
+    else { c.classList.add("rapido"); c.classList.remove("on"); }
+  });
+  let p = 0;
+  U.forEach(o => { if (o.t <= s) p = Math.max(p, o.pag); });
+  const L = Math.max(p - 1, 0);
+  const pista = $("pista");
+  pista.classList.toggle("anim", !!anim);
+  pista.style.transform = "translateX(" + (-L * G.Sw) + "px)";
+  if (anim && L > Lprev) {
+    const h = libro.paginas[p].hoja;
+    h.classList.remove("gira"); void h.offsetWidth; h.classList.add("gira");
+    setTimeout(() => h.classList.remove("gira"), 1000);
+  }
+  Lprev = L;
+  const n = libro.T;
+  $("contador").textContent = EJERCICIOS[actual].titulo + " · " + s + " / " + n;
+  $("relleno").style.width = (n ? s / n * 100 : 0) + "%";
+  $("btnAtras").disabled = (actual === 0 && s <= 1);
+  $("btnAdelante").disabled = (actual === EJERCICIOS.length - 1 && s === n);
+}
+
+function pintarPestanas() {
+  const nav = $("pestanas");
+  nav.innerHTML = "";
+  EJERCICIOS.forEach((e, i) => {
+    const b = document.createElement("button");
+    b.textContent = e.pest || e.titulo;
+    b.setAttribute("aria-selected", i === actual);
+    b.onclick = ev => { ev.stopPropagation(); cargar(i, false); };
+    nav.appendChild(b);
+  });
+  const sel = nav.querySelector('[aria-selected="true"]');
+  if (sel) sel.scrollIntoView({ inline: "center", block: "nearest" });
+}
+
+function construir() {
+  geometria();
+  const e = EJERCICIOS[actual];
+  const secs = extraer(e);
+  paginar(secs, e._T);
+}
+
+async function cargar(i, alFinal) {
+  const lib = $("libro");
+  lib.classList.add("fuera");
+  await new Promise(r => setTimeout(r, 200));
+  actual = i;
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  construir();
+  s = alFinal ? libro.T : 1;          // al abrir un ejercicio ya se ve el enunciado
+  Lprev = 0;
+  pintarPestanas();
+  aplicar(false);
+  lib.classList.remove("fuera");
+}
+
+function avanzar() {
+  if (s < libro.T) { s++; aplicar(true); }
+  else if (actual < EJERCICIOS.length - 1) cargar(actual + 1, false);
+}
+function retroceder() {
+  if (s > 1) { s--; aplicar(true); }
+  else if (actual > 0) cargar(actual - 1, true);
+}
+
+/* ---------------------------------------------------------------------
+   SUBRAYADOR de las frases del enunciado
+   - al pasar el ratón por una frase se colorea (cada frase, su color;
+     si la ecuación sale de varios trozos, se colorean todos a la vez)
+   - doble clic: queda fijada, como con un rotulador; otro doble clic la quita
+   - en pantallas táctiles: un toque la colorea y un doble toque la fija
+   --------------------------------------------------------------------- */
+const frDe = ev => (ev.target && ev.target.closest) ? ev.target.closest(".fr") : null;
+const grupoDe = fr => {
+  const cont = fr.closest(".enunciado");
+  return cont ? cont.querySelectorAll('.fr[data-g="' + fr.dataset.g + '"]') : [fr];
+};
+function alternarFija(fr) {
+  const poner = !fr.classList.contains("fija");
+  grupoDe(fr).forEach(n => n.classList.toggle("fija", poner));
+}
+let tipoPuntero = "mouse", ultimoToque = { el: null, t: 0 };
+$("libro").addEventListener("mouseover", ev => {
+  const fr = frDe(ev);
+  if (fr) grupoDe(fr).forEach(n => n.classList.add("hov"));
+});
+$("libro").addEventListener("mouseout", ev => {
+  const fr = frDe(ev);
+  if (!fr) return;
+  const a = ev.relatedTarget && ev.relatedTarget.closest ? ev.relatedTarget.closest(".fr") : null;
+  if (a && a.dataset.g === fr.dataset.g && a.closest(".enunciado") === fr.closest(".enunciado")) return;
+  grupoDe(fr).forEach(n => n.classList.remove("hov"));
+});
+$("libro").addEventListener("pointerdown", ev => { tipoPuntero = ev.pointerType || "mouse"; }, true);
+$("libro").addEventListener("dblclick", ev => {
+  const fr = frDe(ev);
+  if (!fr) return;
+  ev.preventDefault();
+  if (tipoPuntero === "mouse") alternarFija(fr);
+});
+$("libro").addEventListener("pointerup", ev => {
+  if (ev.pointerType === "mouse") return;
+  const fr = frDe(ev);
+  if (!fr) return;
+  const ahora = Date.now();
+  if (ultimoToque.el === fr && ahora - ultimoToque.t < 400) {
+    alternarFija(fr);
+    ultimoToque = { el: null, t: 0 };
+  } else {
+    document.querySelectorAll(".fr.hov").forEach(n => n.classList.remove("hov"));
+    grupoDe(fr).forEach(n => n.classList.add("hov"));
+    ultimoToque = { el: fr, t: ahora };
+  }
+});
+if ($("btnBorrar")) $("btnBorrar").onclick = ev => {
+  ev.stopPropagation();
+  document.querySelectorAll(".fr.fija, .fr.hov").forEach(n => n.classList.remove("fija", "hov"));
+};
+
+/* clic: tercio izquierdo = atrás; resto = adelante (sobre una frase del enunciado no avanza) */
+$("libro").addEventListener("click", ev => {
+  if (frDe(ev)) return;
+  if (String(window.getSelection())) return;
+  if (ev.clientX < window.innerWidth / 3) retroceder(); else avanzar();
+});
+$("btnAtras").onclick = ev => { ev.stopPropagation(); retroceder(); };
+$("btnAdelante").onclick = ev => { ev.stopPropagation(); avanzar(); };
+$("tira").onclick = ev => {
+  ev.stopPropagation();
+  const r = $("tira").getBoundingClientRect();
+  s = Math.max(1, Math.round((ev.clientX - r.left) / r.width * libro.T));
+  aplicar(true);
+};
+document.addEventListener("keydown", ev => {
+  if (["ArrowRight", "PageDown", " ", "Enter"].includes(ev.key)) { ev.preventDefault(); avanzar(); }
+  else if (["ArrowLeft", "PageUp", "Backspace"].includes(ev.key)) { ev.preventDefault(); retroceder(); }
+  else if (ev.key === "Home") { s = 1; aplicar(true); }
+  else if (ev.key === "End") { s = libro.T; aplicar(true); }
+});
+let tRes = null;
+window.addEventListener("resize", () => {
+  clearTimeout(tRes);
+  tRes = setTimeout(() => { if (libro) { construir(); Lprev = 0; aplicar(false); } }, 150);
+});
+
+window.addEventListener("load", () => cargar(0, false));
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", () => {
+  clearTimeout(tRes);
+  tRes = setTimeout(() => { if (libro) { construir(); aplicar(false); } }, 60);
+});
+</script>
+</body>
+</html>
