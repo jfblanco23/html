@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Programación lineal · cerámica y pastelería</title>
+<meta name="claude:search" content="Libro interactivo de dos páginas con dos problemas resueltos de programación lineal para 2º de Bachillerato: un taller de cerámica (plantear restricciones y maximizar el beneficio) y una pastelería (deducir las restricciones a partir de la región factible dibujada). Cada clic escribe el siguiente paso; la gráfica se construye recta a recta.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+  :root{
+    --texto:#111; --verde-fondo:#E5FFE5; --verde-borde:#80FF80; --verde-titulo:#5CD65C;
+    --azul:#1414E6; --rojo:#E01E1E; --gris:#666;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;color:var(--texto);cursor:pointer;
+    font-family:"Latin Modern Roman","CMU Serif","Computer Modern Serif","Palatino Linotype",Palatino,Georgia,serif;
+    font-size:20px;line-height:1.55;-webkit-tap-highlight-color:transparent}
+
+  html,body{overflow:hidden}
+  body{background:#fff}
+
+  /* barra superior */
+  .barra-sup{position:fixed;top:0;left:0;right:0;height:46px;z-index:5;background:#fff;border-bottom:1px solid #ddd;
+    padding:0 14px;display:flex;gap:14px;align-items:center;font-size:.85rem;color:var(--gris)}
+  .barra-sup .tit{font-weight:bold;color:#333;white-space:nowrap}
+  .barra-sup .ayuda{white-space:nowrap;font-size:.8rem;color:#888}
+  @media (max-width:1100px){.barra-sup .ayuda{display:none}}
+  .barra-sup .borrar{font:inherit;font-size:.8rem;padding:3px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;
+    background:#fff;border:1.5px solid #bbb;color:#555}
+  .barra-sup .borrar:hover{border-color:#333;color:#333}
+  .pestanas{display:flex;gap:6px;margin-left:auto;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+  .pestanas::-webkit-scrollbar{display:none}
+  .pestanas button{font:inherit;font-size:.85rem;padding:3px 12px;border-radius:999px;cursor:pointer;white-space:nowrap;
+    background:#fff;border:1.5px solid #333;color:#333}
+  .pestanas button[aria-selected="true"]{background:#333;color:#fff}
+
+  /* barra inferior: botones grandes (pizarra digital) y progreso */
+  .progreso{position:fixed;left:0;right:0;bottom:0;height:52px;z-index:5;background:#fff;border-top:1px solid #ddd;
+    display:flex;align-items:center;gap:14px;padding:0 14px;font-size:.85rem;color:var(--gris)}
+  .progreso .tira{flex:1;height:10px;background:#e8e8e8;border-radius:5px;overflow:hidden;cursor:pointer}
+  .progreso .tira i{display:block;height:100%;background:#2e9e2e;transition:width .35s ease}
+  .progreso .nav{font:inherit;font-size:1.5rem;line-height:1;width:64px;height:38px;border-radius:10px;cursor:pointer;
+    background:#fff;border:2px solid #2e9e2e;color:#2e9e2e}
+  .progreso .nav:active{background:#2e9e2e;color:#fff}
+  .progreso .nav:disabled{opacity:.3;cursor:default}
+  #contador{min-width:9.5em;text-align:right;white-space:nowrap}
+
+  /* el libro: dos páginas, separadas solo por una línea fina */
+  #libro{position:fixed;left:0;right:0;top:46px;bottom:52px;overflow:hidden;background:#fff;transition:opacity .25s ease}
+  #libro.fuera{opacity:0}
+  #pista{position:absolute;left:0;top:0;height:100%;will-change:transform}
+  #pista.anim{transition:transform .9s cubic-bezier(.65,.05,.25,1)}
+  .hoja{position:absolute;top:0;padding:6px 8px}
+  .pag{position:relative;background:#fff;transform-origin:0 0;padding:30px 40px 0}
+  .pag .cuerpo{display:flow-root;overflow:hidden}
+  .pag .num{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#bbb;font-size:.8rem}
+  #lomo{position:absolute;left:50%;top:14px;bottom:14px;width:0;border-left:1px solid #c9c9c9;pointer-events:none;z-index:2}
+  .hoja.gira .pag{animation:gira .9s ease both}
+  @keyframes gira{from{opacity:0}to{opacity:1}}
+  @media (prefers-reduced-motion:reduce){#pista.anim{transition:none}.hoja.gira .pag{animation:none}}
+
+  /* lo que se va escribiendo */
+  .cont{opacity:0;transition:opacity .35s ease}
+  .cont.on{opacity:1}
+  .u{opacity:0;clip-path:inset(-40px 100% -40px -40px);transition:opacity .25s ease,clip-path .85s ease}
+  span.u{display:block}
+  .u.on{opacity:1;clip-path:inset(-40px -40px -40px -40px)}
+  .u.rapido,.cont.rapido{transition:none}
+  .cont.sigue{margin-top:0;padding-top:14px;border-top-left-radius:0;border-top-right-radius:0}
+  h1{margin:0 0 6px;font-size:2.1rem;line-height:1.2}
+  h4{margin:16px 0 6px;font-size:1.18rem}
+
+  /* cajas verdes del modelo */
+  .caja{position:relative;background:var(--verde-fondo);border:1.5px solid var(--verde-borde);
+    border-radius:8px;padding:20px 20px 10px;margin:26px 0 14px}
+  .caja>.titulo{position:absolute;top:-13px;left:12px;background:var(--verde-titulo);color:#fff;
+    font-weight:bold;padding:1px 12px;border-radius:5px;font-size:.92rem}
+  .caja.enunciado{color:var(--azul);margin-top:6px;padding-top:12px}
+  .caja p{margin:.3em 0 .5em}
+  .paso{margin:6px 0 10px}
+
+  /* frases del enunciado: subrayador (al pasar el ratón; doble clic = se queda fijado) */
+  .fr{border-radius:4px;padding:1px 1px;cursor:pointer;transition:background-color .15s ease;
+    -webkit-user-select:none;user-select:none;touch-action:manipulation;
+    -webkit-box-decoration-break:clone;box-decoration-break:clone}
+  .fr.c1{--hl:#FFE066} .fr.c2{--hl:#9BE9A8} .fr.c3{--hl:#8FD3FF}
+  .fr.c4{--hl:#FFA8D0} .fr.c5{--hl:#FFC47A} .fr.c6{--hl:#CDB4FF}
+  .fr.hov,.fr.fija{background-color:var(--hl)}
+
+  .nota{color:var(--gris);font-size:.9em}
+  b.res{color:var(--rojo)}
+  .katex-display{margin:.6em 0;overflow-x:auto;overflow-y:hidden}
+
+  /* programación lineal: gráficas por etapas y tablas */
+  .fila-menores{display:block;text-align:center}
+  .graf{display:block;margin:4px auto;max-width:100%;height:auto}
+  .graf .u,.graf .u.on{clip-path:none}
+  .ap{margin:.4em 0;padding-left:1.6em;text-indent:-1.6em}
+  .tabla{border-collapse:collapse;margin:8px auto;font-size:.95em}
+  .tabla th,.tabla td{border:1px solid #999;padding:3px 16px;text-align:center}
+  .tabla th{background:#f2f2f2}
+  .tabla tr.mej td{background:#FFE0C2;font-weight:bold}
+  .rr{color:#E01E1E}.aa{color:#1414E6}.vv{color:#1f9a3a}
+</style>
+</head>
+<body>
+<div class="barra-sup">
+  <span class="tit">Programación lineal · exámenes</span>
+  <span class="ayuda">Pasa el ratón por el enunciado · doble clic para fijar el subrayado</span>
+  <button class="borrar" id="btnBorrar" title="Quitar todos los subrayados fijados">Quitar subrayados</button>
+  <nav class="pestanas" id="pestanas" aria-label="Problemas"></nav>
+</div>
+<div id="libro"><div id="pista"></div><div id="lomo"></div></div>
+<div id="stage" style="position:absolute;left:-99999px;top:0;width:720px;visibility:hidden"></div>
+<div class="progreso">
+  <button class="nav" id="btnAtras" title="Retroceder (←)">‹</button>
+  <button class="nav" id="btnAdelante" title="Avanzar (→)">›</button>
+  <div class="tira" id="tira"><i id="relleno"></i></div>
+  <span id="contador"></span>
+</div>
+
+<script>
+/* ---------------------------------------------------------------------
+   Frases del enunciado y restricciones con el mismo color
+   fr(k, texto): frase que se subraya (las frases con el mismo k forman un grupo)
+   ce(k, tex):   la restricción que sale de esa frase, con el mismo color de fondo
+   --------------------------------------------------------------------- */
+const HL = ['', '#FFE066', '#9BE9A8', '#8FD3FF', '#FFA8D0', '#FFC47A', '#CDB4FF'];
+const fr = (k, t) => '<span class="fr c' + k + '" data-g="' + k + '">' + t + '</span>';
+const ce = (k, tex) => '\\colorbox{' + HL[k] + '}{$\\,' + tex + '\\,$}';
+const sis = filas => '$$\\left\\{\\begin{array}{l}' + filas.join('\\\\[2mm]') + '\\end{array}\\right.$$';
+const R = t => '\\color{#E01E1E}{' + t + '}', A = t => '\\color{#1414E6}{' + t + '}', V = t => '\\color{#1f9a3a}{' + t + '}';
+/* gráfica por etapas: cada <g class="sub"> sale con un clic */
+const graf = svg => '<div class="fila-menores">' + svg + '</div>';
+function tabla(cab, filas, mej) {
+  let h = '<table class="tabla"><tr>' + cab.map(c => '<th>' + c + '</th>').join('') + '</tr>';
+  filas.forEach((f, i) => { h += '<tr' + (mej.includes(i) ? ' class="mej"' : '') + '>' + f.map(c => '<td>' + c + '</td>').join('') + '</tr>'; });
+  return h + '</table>';
+}
+
+const SVG_CER = "<svg class=\"graf\" viewBox=\"0 0 302 484\" width=\"470\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Latin Modern Roman,CMU Serif,Georgia,serif\"><defs><clipPath id=\"cl601104030\"><rect x=\"40.0\" y=\"14.0\" width=\"240\" height=\"440\"/></clipPath></defs><line x1=\"40.0\" y1=\"454.0\" x2=\"40.0\" y2=\"14.0\" stroke=\"#d9d9d9\"/><line x1=\"80.0\" y1=\"454.0\" x2=\"80.0\" y2=\"14.0\" stroke=\"#d9d9d9\"/><text x=\"80.0\" y=\"473.0\" font-size=\"14\" text-anchor=\"middle\" fill=\"#444\">10</text><line x1=\"120.0\" y1=\"454.0\" x2=\"120.0\" y2=\"14.0\" stroke=\"#d9d9d9\"/><text x=\"120.0\" y=\"473.0\" font-size=\"14\" text-anchor=\"middle\" fill=\"#444\">20</text><line x1=\"160.0\" y1=\"454.0\" x2=\"160.0\" y2=\"14.0\" stroke=\"#d9d9d9\"/><text x=\"160.0\" y=\"473.0\" font-size=\"14\" text-anchor=\"middle\" fill=\"#444\">30</text><line x1=\"200.0\" y1=\"454.0\" x2=\"200.0\" y2=\"14.0\" stroke=\"#d9d9d9\"/><text x=\"200.0\" y=\"473.0\" font-size=\"14\" text-anchor=\"middle\" fill=\"#444\">40</text><line x1=\"240.0\" y1=\"454.0\" x2=\"240.0\" y2=\"14.0\" stroke=\"#d9d9d9\"/><text x=\"240.0\" y=\"473.0\" font-size=\"14\" text-anchor=\"middle\" fill=\"#444\">50</text><line x1=\"280.0\" y1=\"454.0\" x2=\"280.0\" y2=\"14.0\" stroke=\"#d9d9d9\"/><text x=\"280.0\" y=\"473.0\" font-size=\"14\" text-anchor=\"middle\" fill=\"#444\">60</text><line x1=\"40.0\" y1=\"454.0\" x2=\"280.0\" y2=\"454.0\" stroke=\"#d9d9d9\"/><line x1=\"40.0\" y1=\"414.0\" x2=\"280.0\" y2=\"414.0\" stroke=\"#d9d9d9\"/><text x=\"33.0\" y=\"419.0\" font-size=\"14\" text-anchor=\"end\" fill=\"#444\">10</text><line x1=\"40.0\" y1=\"374.0\" x2=\"280.0\" y2=\"374.0\" stroke=\"#d9d9d9\"/><text x=\"33.0\" y=\"379.0\" font-size=\"14\" text-anchor=\"end\" fill=\"#444\">20</text><line x1=\"40.0\" y1=\"334.0\" x2=\"280.0\" y2=\"334.0\" stroke=\"#d9d9d9\"/><text x=\"33.0\" y=\"339.0\" font-size=\"14\" text-anchor=\"end\" fill=\"#444\">30</text><line x1=\"40.0\" y1=\"294.0\" x2=\"280.0\" y2=\"294.0\" stroke=\"#d9d9d9\"/><text x=\"33.0\" y=\"299.0\" font-size=\"14\" text-anchor=\"end\" fill=\"#444\">40</text><line x1=\"40.0\" y1=\"254.0\" x2=\"280.0\" y2=\"254.0\" stroke=\"#d9d9d9\"/><text x=\"33.0\" y=\"259.0\" font-size=\"14\" text-anchor=\"end\" fill=\"#444\">50</text><line x1=\"40.0\" y1=\"214.0\" x2=\"280.0\" y2=\"214.0\" stroke=\"#d9d9d9\"/><text x=\"33.0\" y=\"219.0\" font-size=\"14\" text-anchor=\"end\" fill=\"#444\">60</text><line x1=\"40.0\" y1=\"174.0\" x2=\"280.0\" y2=\"174.0\" stroke=\"#d9d9d9\"/><text x=\"33.0\" y=\"179.0\" font-size=\"14\" text-anchor=\"end\" fill=\"#444\">70</text><line x1=\"40.0\" y1=\"134.0\" x2=\"280.0\" y2=\"134.0\" stroke=\"#d9d9d9\"/><text x=\"33.0\" y=\"139.0\" font-size=\"14\" text-anchor=\"end\" fill=\"#444\">80</text><line x1=\"40.0\" y1=\"94.0\" x2=\"280.0\" y2=\"94.0\" stroke=\"#d9d9d9\"/><text x=\"33.0\" y=\"99.0\" font-size=\"14\" text-anchor=\"end\" fill=\"#444\">90</text><line x1=\"40.0\" y1=\"54.0\" x2=\"280.0\" y2=\"54.0\" stroke=\"#d9d9d9\"/><text x=\"33.0\" y=\"59.0\" font-size=\"14\" text-anchor=\"end\" fill=\"#444\">100</text><line x1=\"40.0\" y1=\"14.0\" x2=\"280.0\" y2=\"14.0\" stroke=\"#d9d9d9\"/><text x=\"33.0\" y=\"19.0\" font-size=\"14\" text-anchor=\"end\" fill=\"#444\">110</text><text x=\"33.0\" y=\"472.0\" font-size=\"14\" text-anchor=\"end\" fill=\"#444\">0</text><line x1=\"40.0\" y1=\"454.0\" x2=\"290.0\" y2=\"454.0\" stroke=\"#111\" stroke-width=\"1.8\"/><line x1=\"40.0\" y1=\"454.0\" x2=\"40.0\" y2=\"4.0\" stroke=\"#111\" stroke-width=\"1.8\"/><text x=\"286.0\" y=\"447.0\" font-size=\"17\" font-style=\"italic\">x</text><text x=\"47.0\" y=\"16.0\" font-size=\"17\" font-style=\"italic\">y</text><g class=\"sub\"><line clip-path=\"url(#cl601104030)\" x1=\"36.0\" y1=\"46.0\" x2=\"284.0\" y2=\"542.0\" stroke=\"#E01E1E\" stroke-width=\"2.8\"/><text x=\"88.0\" y=\"110.0\" font-size=\"17\" font-style=\"italic\" fill=\"#E01E1E\" paint-order=\"stroke\" stroke=\"#fff\" stroke-width=\"5\">2x + y = 100</text></g><g class=\"sub\"><line clip-path=\"url(#cl601104030)\" x1=\"36.0\" y1=\"170.0\" x2=\"284.0\" y2=\"418.0\" stroke=\"#1414E6\" stroke-width=\"2.8\"/><text x=\"212.0\" y=\"318.0\" font-size=\"17\" font-style=\"italic\" fill=\"#1414E6\" paint-order=\"stroke\" stroke=\"#fff\" stroke-width=\"5\">x + y = 70</text></g><g class=\"sub\"><line clip-path=\"url(#cl601104030)\" x1=\"36.0\" y1=\"374.0\" x2=\"284.0\" y2=\"374.0\" stroke=\"#1f9a3a\" stroke-width=\"2.8\"/><text x=\"240.0\" y=\"362.0\" font-size=\"17\" font-style=\"italic\" fill=\"#1f9a3a\" paint-order=\"stroke\" stroke=\"#fff\" stroke-width=\"5\">y = 20</text></g><g class=\"sub\"><polygon points=\"40.0,374.0 200.0,374.0 160.0,294.0 40.0,174.0\" fill=\"rgba(219,39,119,0.25)\"/></g><g class=\"sub\"><circle cx=\"40.0\" cy=\"374.0\" r=\"5\" fill=\"#4a1470\"/><text x=\"48.0\" y=\"394.0\" font-size=\"17\" font-weight=\"bold\" fill=\"#4a1470\" paint-order=\"stroke\" stroke=\"#fff\" stroke-width=\"5\">A(0, 20)</text><circle cx=\"200.0\" cy=\"374.0\" r=\"5\" fill=\"#4a1470\"/><text x=\"104.0\" y=\"396.0\" font-size=\"17\" font-weight=\"bold\" fill=\"#4a1470\" paint-order=\"stroke\" stroke=\"#fff\" stroke-width=\"5\">B(40, 20)</text><circle cx=\"160.0\" cy=\"294.0\" r=\"6.5\" fill=\"#d9480f\"/><text x=\"170.0\" y=\"286.0\" font-size=\"17\" font-weight=\"bold\" fill=\"#d9480f\" paint-order=\"stroke\" stroke=\"#fff\" stroke-width=\"5\">C(30, 40)</text><circle cx=\"40.0\" cy=\"174.0\" r=\"5\" fill=\"#4a1470\"/><text x=\"49.0\" y=\"165.0\" font-size=\"17\" font-weight=\"bold\" fill=\"#4a1470\" paint-order=\"stroke\" stroke=\"#fff\" stroke-width=\"5\">D(0, 70)</text></g></svg>";
+const SVG_PAS_ENUN = "<svg class=\"graf\" viewBox=\"0 0 430 412\" width=\"300\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Latin Modern Roman,CMU Serif,Georgia,serif\"><defs><clipPath id=\"cl884631\"><rect x=\"40.0\" y=\"14.0\" width=\"368\" height=\"368\"/></clipPath></defs><line x1=\"40.0\" y1=\"382.0\" x2=\"40.0\" y2=\"14.0\" stroke=\"#d9d9d9\"/><line x1=\"86.0\" y1=\"382.0\" x2=\"86.0\" y2=\"14.0\" stroke=\"#d9d9d9\"/><text x=\"86.0\" y=\"401.0\" font-size=\"14\" text-anchor=\"middle\" fill=\"#444\">1</text><line x1=\"132.0\" y1=\"382.0\" x2=\"132.0\" y2=\"14.0\" stroke=\"#d9d9d9\"/><text x=\"132.0\" y=\"401.0\" font-size=\"14\" text-anchor=\"middle\" fill=\"#444\">2</text><line x1=\"178.0\" y1=\"382.0\" x2=\"178.0\" y2=\"14.0\" stroke=\"#d9d9d9\"/><text x=\"178.0\" y=\"401.0\" font-size=\"14\" text-anchor=\"middle\" fill=\"#444\">3</text><line x1=\"224.0\" y1=\"382.0\" x2=\"224.0\" y2=\"14.0\" stroke=\"#d9d9d9\"/><text x=\"224.0\" y=\"401.0\" font-size=\"14\" text-anchor=\"middle\" fill=\"#444\">4</text><line x1=\"270.0\" y1=\"382.0\" x2=\"270.0\" y2=\"14.0\" stroke=\"#d9d9d9\"/><text x=\"270.0\" y=\"401.0\" font-size=\"14\" text-anchor=\"middle\" fill=\"#444\">5</text><line x1=\"316.0\" y1=\"382.0\" x2=\"316.0\" y2=\"14.0\" stroke=\"#d9d9d9\"/><text x=\"316.0\" y=\"401.0\" font-size=\"14\" text-anchor=\"middle\" fill=\"#444\">6</text><line x1=\"362.0\" y1=\"382.0\" x2=\"362.0\" y2=\"14.0\" stroke=\"#d9d9d9\"/><text x=\"362.0\" y=\"401.0\" font-size=\"14\" text-anchor=\"middle\" fill=\"#444\">7</text><line x1=\"408.0\" y1=\"382.0\" x2=\"408.0\" y2=\"14.0\" stroke=\"#d9d9d9\"/><text x=\"408.0\" y=\"401.0\" font-size=\"14\" text-anchor=\"middle\" fill=\"#444\">8</text><line x1=\"40.0\" y1=\"382.0\" x2=\"408.0\" y2=\"382.0\" stroke=\"#d9d9d9\"/><line x1=\"40.0\" y1=\"336.0\" x2=\"408.0\" y2=\"336.0\" stroke=\"#d9d9d9\"/><text x=\"33.0\" y=\"341.0\" font-size=\"14\" text-anchor=\"end\" fill=\"#444\">1</text><line x1=\"40.0\" y1=\"290.0\" x2=\"408.0\" y2=\"290.0\" stroke=\"#d9d9d9\"/><text x=\"33.0\" y=\"295.0\" font-size=\"14\" text-anchor=\"end\" fill=\"#444\">2</text><line x1=\"40.0\" y1=\"244.0\" x2=\"408.0\" y2=\"244.0\" stroke=\"#d9d9d9\"/><text x=\"33.0\" y=\"249.0\" font-size=\"14\" text-anchor=\"end\" fill=\"#444\">3</text><line x1=\"40.0\" y1=\"198.0\" x2=\"408.0\" y2=\"198.0\" stroke=\"#d9d9d9\"/><text x=\"33.0\" y=\"203.0\" font-size=\"14\" text-anchor=\"end\" fill=\"#444\">4</text><line x1=\"40.0\" y1=\"152.0\" x2=\"408.0\" y2=\"152.0\" stroke=\"#d9d9d9\"/><text x=\"33.0\" y=\"157.0\" font-size=\"14\" text-anchor=\"end\" fill=\"#444\">5</text><line x1=\"40.0\" y1=\"106.0\" x2=\"408.0\" y2=\"106.0\" stroke=\"#d9d9d9\"/><text x=\"33.0\" y=\"111.0\" font-size=\"14\" text-anchor=\"end\" fill=\"#444\">6</text><line x1=\"40.0\" y1=\"60.0\" x2=\"408.0\" y2=\"60.0\" stroke=\"#d9d9d9\"/><text x=\"33.0\" y=\"65.0\" font-size=\"14\" text-anchor=\"end\" fill=\"#444\">7</text><line x1=\"40.0\" y1=\"14.0\" x2=\"408.0\" y2=\"14.0\" stroke=\"#d9d9d9\"/><text x=\"33.0\" y=\"19.0\" font-size=\"14\" text-anchor=\"end\" fill=\"#444\">8</text><text x=\"33.0\" y=\"400.0\" font-size=\"14\" text-anchor=\"end\" fill=\"#444\">0</text><line x1=\"40.0\" y1=\"382.0\" x2=\"418.0\" y2=\"382.0\" stroke=\"#111\" stroke-width=\"1.8\"/><line x1=\"40.0\" y1=\"382.0\" x2=\"40.0\" y2=\"4.0\" stroke=\"#111\" stroke-width=\"1.8\"/><text x=\"414.0\" y=\"375.0\" font-size=\"17\" font-style=\"italic\">x</text><text x=\"47.0\" y=\"16.0\" font-size=\"17\" font-style=\"italic\">y</text><polygon points=\"40.0,198.0 224.0,382.0 362.0,382.0 224.0,106.0 40.0,106.0\" fill=\"rgba(219,39,119,0.25)\"/><line clip-path=\"url(#cl884631)\" x1=\"-6.0\" y1=\"152.0\" x2=\"454.0\" y2=\"612.0\" stroke=\"#E01E1E\" stroke-width=\"2.8\"/><line clip-path=\"url(#cl884631)\" x1=\"-6.0\" y1=\"-354.0\" x2=\"454.0\" y2=\"566.0\" stroke=\"#1414E6\" stroke-width=\"2.8\"/><line clip-path=\"url(#cl884631)\" x1=\"-6.0\" y1=\"106.0\" x2=\"454.0\" y2=\"106.0\" stroke=\"#1f9a3a\" stroke-width=\"2.8\"/></svg>";
+const SVG_PAS_SOL = "<svg class=\"graf\" viewBox=\"0 0 462 444\" width=\"430\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Latin Modern Roman,CMU Serif,Georgia,serif\"><defs><clipPath id=\"cl885031\"><rect x=\"40.0\" y=\"14.0\" width=\"400\" height=\"400\"/></clipPath></defs><line x1=\"40.0\" y1=\"414.0\" x2=\"40.0\" y2=\"14.0\" stroke=\"#d9d9d9\"/><line x1=\"90.0\" y1=\"414.0\" x2=\"90.0\" y2=\"14.0\" stroke=\"#d9d9d9\"/><text x=\"90.0\" y=\"433.0\" font-size=\"14\" text-anchor=\"middle\" fill=\"#444\">1</text><line x1=\"140.0\" y1=\"414.0\" x2=\"140.0\" y2=\"14.0\" stroke=\"#d9d9d9\"/><text x=\"140.0\" y=\"433.0\" font-size=\"14\" text-anchor=\"middle\" fill=\"#444\">2</text><line x1=\"190.0\" y1=\"414.0\" x2=\"190.0\" y2=\"14.0\" stroke=\"#d9d9d9\"/><text x=\"190.0\" y=\"433.0\" font-size=\"14\" text-anchor=\"middle\" fill=\"#444\">3</text><line x1=\"240.0\" y1=\"414.0\" x2=\"240.0\" y2=\"14.0\" stroke=\"#d9d9d9\"/><text x=\"240.0\" y=\"433.0\" font-size=\"14\" text-anchor=\"middle\" fill=\"#444\">4</text><line x1=\"290.0\" y1=\"414.0\" x2=\"290.0\" y2=\"14.0\" stroke=\"#d9d9d9\"/><text x=\"290.0\" y=\"433.0\" font-size=\"14\" text-anchor=\"middle\" fill=\"#444\">5</text><line x1=\"340.0\" y1=\"414.0\" x2=\"340.0\" y2=\"14.0\" stroke=\"#d9d9d9\"/><text x=\"340.0\" y=\"433.0\" font-size=\"14\" text-anchor=\"middle\" fill=\"#444\">6</text><line x1=\"390.0\" y1=\"414.0\" x2=\"390.0\" y2=\"14.0\" stroke=\"#d9d9d9\"/><text x=\"390.0\" y=\"433.0\" font-size=\"14\" text-anchor=\"middle\" fill=\"#444\">7</text><line x1=\"440.0\" y1=\"414.0\" x2=\"440.0\" y2=\"14.0\" stroke=\"#d9d9d9\"/><text x=\"440.0\" y=\"433.0\" font-size=\"14\" text-anchor=\"middle\" fill=\"#444\">8</text><line x1=\"40.0\" y1=\"414.0\" x2=\"440.0\" y2=\"414.0\" stroke=\"#d9d9d9\"/><line x1=\"40.0\" y1=\"364.0\" x2=\"440.0\" y2=\"364.0\" stroke=\"#d9d9d9\"/><text x=\"33.0\" y=\"369.0\" font-size=\"14\" text-anchor=\"end\" fill=\"#444\">1</text><line x1=\"40.0\" y1=\"314.0\" x2=\"440.0\" y2=\"314.0\" stroke=\"#d9d9d9\"/><text x=\"33.0\" y=\"319.0\" font-size=\"14\" text-anchor=\"end\" fill=\"#444\">2</text><line x1=\"40.0\" y1=\"264.0\" x2=\"440.0\" y2=\"264.0\" stroke=\"#d9d9d9\"/><text x=\"33.0\" y=\"269.0\" font-size=\"14\" text-anchor=\"end\" fill=\"#444\">3</text><line x1=\"40.0\" y1=\"214.0\" x2=\"440.0\" y2=\"214.0\" stroke=\"#d9d9d9\"/><text x=\"33.0\" y=\"219.0\" font-size=\"14\" text-anchor=\"end\" fill=\"#444\">4</text><line x1=\"40.0\" y1=\"164.0\" x2=\"440.0\" y2=\"164.0\" stroke=\"#d9d9d9\"/><text x=\"33.0\" y=\"169.0\" font-size=\"14\" text-anchor=\"end\" fill=\"#444\">5</text><line x1=\"40.0\" y1=\"114.0\" x2=\"440.0\" y2=\"114.0\" stroke=\"#d9d9d9\"/><text x=\"33.0\" y=\"119.0\" font-size=\"14\" text-anchor=\"end\" fill=\"#444\">6</text><line x1=\"40.0\" y1=\"64.0\" x2=\"440.0\" y2=\"64.0\" stroke=\"#d9d9d9\"/><text x=\"33.0\" y=\"69.0\" font-size=\"14\" text-anchor=\"end\" fill=\"#444\">7</text><line x1=\"40.0\" y1=\"14.0\" x2=\"440.0\" y2=\"14.0\" stroke=\"#d9d9d9\"/><text x=\"33.0\" y=\"19.0\" font-size=\"14\" text-anchor=\"end\" fill=\"#444\">8</text><text x=\"33.0\" y=\"432.0\" font-size=\"14\" text-anchor=\"end\" fill=\"#444\">0</text><line x1=\"40.0\" y1=\"414.0\" x2=\"450.0\" y2=\"414.0\" stroke=\"#111\" stroke-width=\"1.8\"/><line x1=\"40.0\" y1=\"414.0\" x2=\"40.0\" y2=\"4.0\" stroke=\"#111\" stroke-width=\"1.8\"/><text x=\"446.0\" y=\"407.0\" font-size=\"17\" font-style=\"italic\">x</text><text x=\"47.0\" y=\"16.0\" font-size=\"17\" font-style=\"italic\">y</text><polygon points=\"40.0,214.0 240.0,414.0 390.0,414.0 240.0,114.0 40.0,114.0\" fill=\"rgba(219,39,119,0.25)\"/><line clip-path=\"url(#cl885031)\" x1=\"-10.0\" y1=\"164.0\" x2=\"490.0\" y2=\"664.0\" stroke=\"#E01E1E\" stroke-width=\"2.8\"/><line clip-path=\"url(#cl885031)\" x1=\"-10.0\" y1=\"-386.0\" x2=\"490.0\" y2=\"614.0\" stroke=\"#1414E6\" stroke-width=\"2.8\"/><line clip-path=\"url(#cl885031)\" x1=\"-10.0\" y1=\"114.0\" x2=\"490.0\" y2=\"114.0\" stroke=\"#1f9a3a\" stroke-width=\"2.8\"/><g class=\"sub\"><text x=\"52.5\" y=\"319.0\" font-size=\"17\" font-style=\"italic\" fill=\"#E01E1E\" paint-order=\"stroke\" stroke=\"#fff\" stroke-width=\"5\">x + y = 4</text></g><g class=\"sub\"><text x=\"330.0\" y=\"234.00000000000003\" font-size=\"17\" font-style=\"italic\" fill=\"#1414E6\" paint-order=\"stroke\" stroke=\"#fff\" stroke-width=\"5\">2x + y = 14</text></g><g class=\"sub\"><text x=\"350.0\" y=\"101.5\" font-size=\"17\" font-style=\"italic\" fill=\"#1f9a3a\" paint-order=\"stroke\" stroke=\"#fff\" stroke-width=\"5\">y = 6</text></g><g class=\"sub\"><circle cx=\"40.0\" cy=\"214.0\" r=\"5\" fill=\"#4a1470\"/><text x=\"49.0\" y=\"207.0\" font-size=\"17\" font-weight=\"bold\" fill=\"#4a1470\" paint-order=\"stroke\" stroke=\"#fff\" stroke-width=\"5\">A(0, 4)</text><circle cx=\"240.0\" cy=\"414.0\" r=\"5\" fill=\"#4a1470\"/><text x=\"247.0\" y=\"404.0\" font-size=\"17\" font-weight=\"bold\" fill=\"#4a1470\" paint-order=\"stroke\" stroke=\"#fff\" stroke-width=\"5\">B(4, 0)</text><circle cx=\"390.0\" cy=\"414.0\" r=\"5\" fill=\"#4a1470\"/><text x=\"396.0\" y=\"404.0\" font-size=\"17\" font-weight=\"bold\" fill=\"#4a1470\" paint-order=\"stroke\" stroke=\"#fff\" stroke-width=\"5\">C(7, 0)</text><circle cx=\"240.0\" cy=\"114.0\" r=\"6.5\" fill=\"#d9480f\"/><text x=\"248.0\" y=\"105.0\" font-size=\"17\" font-weight=\"bold\" fill=\"#d9480f\" paint-order=\"stroke\" stroke=\"#fff\" stroke-width=\"5\">D(4, 6)</text><circle cx=\"40.0\" cy=\"114.0\" r=\"5\" fill=\"#4a1470\"/><text x=\"49.0\" y=\"105.0\" font-size=\"17\" font-weight=\"bold\" fill=\"#4a1470\" paint-order=\"stroke\" stroke=\"#fff\" stroke-width=\"5\">E(0, 6)</text></g><g class=\"sub\"><circle cx=\"140.0\" cy=\"264.0\" r=\"5.5\" fill=\"#fff\" stroke=\"#1f9a3a\" stroke-width=\"2.6\"/><text text-anchor=\"start\" x=\"149.0\" y=\"257.0\" font-size=\"16\" font-weight=\"bold\" fill=\"#1f9a3a\" paint-order=\"stroke\" stroke=\"#fff\" stroke-width=\"5\">P(2, 3)</text><circle cx=\"90.0\" cy=\"364.0\" r=\"5.5\" fill=\"#fff\" stroke=\"#E01E1E\" stroke-width=\"2.6\"/><text text-anchor=\"start\" x=\"99.0\" y=\"357.0\" font-size=\"16\" font-weight=\"bold\" fill=\"#E01E1E\" paint-order=\"stroke\" stroke=\"#fff\" stroke-width=\"5\">Q(1, 1)</text></g></svg>";
+
+/* =====================================================================
+   PROBLEMAS
+   ===================================================================== */
+const EJERCICIOS = [
+
+  /* ===================== EXAMEN 1 · CERÁMICA ===================== */
+  {
+    titulo: "Examen 1 · Cerámica",
+    enunciado: '<p>Un taller de cerámica elabora jarrones y platos. ' +
+      fr(1, 'Cada jarrón necesita 2 horas de modelado') + ' y ' + fr(2, '1 kg de arcilla') + ', y ' +
+      fr(1, 'cada plato necesita 1 hora de modelado') + ' y ' + fr(2, '1 kg de arcilla') +
+      '. Para el próximo mes el taller dispone, ' + fr(1, 'como máximo, de 100 horas de modelado') + ' y ' +
+      fr(2, 'de 70 kg de arcilla') + '. Además, por un pedido ya comprometido, ' + fr(3, 'debe elaborar al menos 20 platos') +
+      '. ' + fr(4, 'Cada jarrón deja un beneficio de 30 € y cada plato, de 20 €') + '.</p>' +
+      '<p class="ap">a) Determinar el sistema de restricciones y representar la región factible, utilizando técnicas de programación lineal.</p>' +
+      '<p class="ap">b) Determinar, utilizando técnicas de programación lineal, cuántos jarrones y cuántos platos debe elaborar el taller para que el beneficio sea máximo. ¿Cuál es ese beneficio máximo?</p>',
+    pasos: [
+      { titulo: 'Incógnitas',
+        html: '<p>$x$ = número de jarrones, &nbsp; $y$ = número de platos.</p>' +
+              tabla(['', 'Jarrones ($x$)', 'Platos ($y$)', 'Disponible'],
+                    [['Modelado (h)', '$2$', '$1$', '$\\le 100$'],
+                     ['Arcilla (kg)', '$1$', '$1$', '$\\le 70$'],
+                     ['Beneficio (€)', '$30$', '$20$', '']], []) },
+      { titulo: 'Restricciones', salto: true,
+        html: sis([ce(1, '2x+y\\le 100'), ce(2, 'x+y\\le 70'), ce(3, 'y\\ge 20'), 'x\\ge 0']) +
+              '<p>Función objetivo (maximizar):</p>' +
+              '$$' + ce(4, 'B(x,y)=30x+20y') + '$$' },
+      { titulo: 'Puntos para dibujar las rectas',
+        html: '$$' + R('2x+y=100\\;\\rightarrow\\;(0,\\,100)\\ \\text{y}\\ (50,\\,0)') + '$$' +
+              '$$' + A('x+y=70\\;\\rightarrow\\;(0,\\,70)\\ \\text{y}\\ (70,\\,0)') + '$$' +
+              '$$' + V('y=20\\;\\rightarrow\\;\\text{recta horizontal}') + '$$' },
+      { titulo: '¿Hacia qué lado? Probamos con el punto $(0,0)$',
+        html: '<p>$' + R('2\\cdot0+0=0\\le100') + '$ ✓ &nbsp;&nbsp; $' + A('0+0=0\\le70') + '$ ✓ &nbsp;&nbsp; $' + V('0\\ge20') + '$ ✗</p>' +
+              '<p>La región está por debajo de la recta <span class="rr">roja</span> y de la <span class="aa">azul</span>, y por encima de la <span class="vv">verde</span>.</p>' },
+      { titulo: 'Región factible',
+        html: graf(SVG_CER) },
+      { titulo: 'Vértices',
+        html: '$$A:\\ \\left\\{\\begin{array}{l}x=0\\\\ ' + V('y=20') + '\\end{array}\\right.\\;\\Rightarrow\\;A(0,\\,20)$$' +
+              '$$B:\\ \\left\\{\\begin{array}{l}' + V('y=20') + '\\\\ ' + R('2x+y=100') + '\\end{array}\\right.\\;\\Rightarrow\\;2x+20=100\\;\\Rightarrow\\;x=40\\;\\Rightarrow\\;B(40,\\,20)$$' +
+              '$$C:\\ \\left\\{\\begin{array}{l}' + R('2x+y=100') + '\\\\ ' + A('x+y=70') + '\\end{array}\\right.\\;\\Rightarrow\\;\\text{restando: } x=30,\\ y=40\\;\\Rightarrow\\;C(30,\\,40)$$' +
+              '$$D:\\ \\left\\{\\begin{array}{l}x=0\\\\ ' + A('x+y=70') + '\\end{array}\\right.\\;\\Rightarrow\\;D(0,\\,70)$$' },
+      { caja: 'Función objetivo en los vértices',
+        html: '$$B(x,y)=30x+20y$$' +
+              tabla(['Vértice', '$B(x,y)$'],
+                    [['$A(0,\\,20)$', '$30\\cdot0+20\\cdot20=400$'],
+                     ['$B(40,\\,20)$', '$30\\cdot40+20\\cdot20=1600$'],
+                     ['$C(30,\\,40)$', '$30\\cdot30+20\\cdot40=1700$'],
+                     ['$D(0,\\,70)$', '$30\\cdot0+20\\cdot70=1400$']], [2]) },
+      { caja: 'Solución',
+        html: '<p><b class="res">El beneficio máximo es de 1700 €, y se obtiene elaborando 30 jarrones y 40 platos.</b></p>' }
+    ]
+  },
+
+  /* ===================== EXAMEN 2 · PASTELERÍA ===================== */
+  {
+    titulo: "Examen 2 · Pastelería",
+    enunciado: '<div style="display:flex;gap:16px;align-items:center"><p style="flex:1">Una pastelería prepara cada día $x$ bandejas de tartas e $y$ bandejas de pasteles. En la figura se muestra sombreada la región factible del problema, limitada por tres rectas y los ejes de coordenadas.</p>' +
+      '<div style="flex:0 0 300px">' + SVG_PAS_ENUN + '</div></div>' +
+      '<p class="ap">a) Escribir matemáticamente el conjunto de restricciones que corresponden a esta región factible. Escribir una solución de la región factible y otra de fuera de la región factible.</p>' +
+      '<p class="ap">b) ' + fr(1, 'Cada bandeja de tartas deja un beneficio de 20 € y cada bandeja de pasteles, de 30 €') +
+      '. Determinar, utilizando técnicas de programación lineal y la región factible dada, cuántas bandejas de cada tipo deben prepararse para que el beneficio sea máximo y cuántas para que sea mínimo, y el valor de esos beneficios.</p>',
+    pasos: [
+      { titulo: 'Recta roja', salto: true,
+        html: '<p>Pasa por los puntos $(4,\\,0)$ y $(0,\\,4)$:</p>' +
+              '$$m=\\dfrac{4-0}{0-4}=-1\\;\\Rightarrow\\;y=-x+4\\;\\Rightarrow\\;' + R('x+y=4') + '$$' +
+              '<p>La región está por encima. Comprobamos con un punto de la región, $(2,\\,3)$: $\\;2+3=5\\ge4$</p>' +
+              '$$' + R('x+y\\ge4') + '$$' },
+      { titulo: 'Recta azul',
+        html: '<p>Pasa por los puntos $(7,\\,0)$ y $(4,\\,6)$:</p>' +
+              '$$m=\\dfrac{6-0}{4-7}=-2\\;\\Rightarrow\\;y=-2(x-7)\\;\\Rightarrow\\;' + A('2x+y=14') + '$$' +
+              '<p>Con el punto $(2,\\,3)$: $\\;2\\cdot2+3=7\\le14$</p>' +
+              '$$' + A('2x+y\\le14') + '$$' },
+      { titulo: 'Recta verde',
+        html: '<p>Es horizontal, a altura $6$: $\\;' + V('y=6') + '$. La región está por debajo:</p>' +
+              '$$' + V('y\\le6') + '$$' },
+      { caja: 'Restricciones',
+        html: sis([R('x+y\\ge4'), A('2x+y\\le14'), V('y\\le6'), 'x\\ge0,\\ y\\ge0']) },
+      { titulo: 'Un punto de la región y otro de fuera',
+        html: '<p><b class="vv">$P(2,\\,3)$</b>: $\\;2+3=5\\ge4$ ✓, $\\;4+3=7\\le14$ ✓, $\\;3\\le6$ ✓ → está en la región.</p>' +
+              '<p><b class="rr">$Q(1,\\,1)$</b>: $\\;1+1=2\\ge4$ ✗ → no está en la región.</p>' },
+      { titulo: 'Región factible y vértices',
+        html: graf(SVG_PAS_SOL) },
+      { titulo: 'Coordenadas de los vértices',
+        html: '<p>$A(0,\\,4)$, $\\;B(4,\\,0)$, $\\;C(7,\\,0)$ y $E(0,\\,6)$ se leen en los ejes. El vértice $D$ es el corte de la recta <span class="aa">azul</span> y la <span class="vv">verde</span>:</p>' +
+              '$$D:\\ \\left\\{\\begin{array}{l}' + A('2x+y=14') + '\\\\ ' + V('y=6') + '\\end{array}\\right.\\;\\Rightarrow\\;2x+6=14\\;\\Rightarrow\\;x=4\\;\\Rightarrow\\;D(4,\\,6)$$' },
+      { caja: 'Función objetivo en los vértices',
+        html: '$$' + ce(1, 'B(x,y)=20x+30y') + '$$' +
+              tabla(['Vértice', '$B(x,y)$'],
+                    [['$A(0,\\,4)$', '$20\\cdot0+30\\cdot4=120$'],
+                     ['$B(4,\\,0)$', '$20\\cdot4+30\\cdot0=80$ &nbsp;(mínimo)'],
+                     ['$C(7,\\,0)$', '$20\\cdot7+30\\cdot0=140$'],
+                     ['$D(4,\\,6)$', '$20\\cdot4+30\\cdot6=260$ &nbsp;(máximo)'],
+                     ['$E(0,\\,6)$', '$20\\cdot0+30\\cdot6=180$']], [1, 3]) },
+      { caja: 'Solución',
+        html: '<p><b class="res">Beneficio máximo: 260 €, con 4 bandejas de tartas y 6 de pasteles.</b></p>' +
+              '<p><b class="res">Beneficio mínimo: 80 €, con 4 bandejas de tartas y ninguna de pasteles.</b></p>' }
+    ]
+  }
+];
+
+/* ===================================================================== */
+const OPCIONES_MATE = {
+  delimiters: [
+    {left: "$$", right: "$$", display: true},
+    {left: "$",  right: "$",  display: false}
+  ],
+  throwOnError: false,
+  strict: false
+};
+const $ = id => document.getElementById(id);
+function mate(el) { if (window.renderMathInElement) renderMathInElement(el, OPCIONES_MATE); }
+
+/* ---------------------------------------------------------------------
+   MOTOR DEL LIBRO
+   - Cada ejercicio se trocea en "unidades" (un párrafo, una fórmula, una
+     gráfica...). Cada clic escribe la siguiente sección.
+   - Dentro de una gráfica (.fila-menores) cada .sub (recta, región, vértices)
+     sale con su propio clic.
+   - paso.salto = true: ese paso empieza en página nueva.
+   --------------------------------------------------------------------- */
+const LW = 800;
+let actual = 0, s = 0, G = {}, libro = null, Lprev = 0;
+
+function geometria() {
+  const W = $("libro").clientWidth, H = $("libro").clientHeight;
+  const Sw = W / 2, k = (Sw - 20) / LW;
+  G = { W, H, Sw, k, LH: (H - 20) / k };
+}
+
+function extraer(e) {
+  if (e._sec) return e._sec;
+  const stage = $("stage"), secs = [];
+  const add = (tipo, cab, html, salto, mismo) => {
+    const d = document.createElement("div");
+    d.innerHTML = html;
+    stage.appendChild(d);
+    mate(d);
+    const unidades = [];
+    d.childNodes.forEach(n => {
+      if (n.nodeType === 1) unidades.push(n);
+      else if (n.nodeType === 3 && n.textContent.trim()) {
+        const sp = document.createElement("span"); sp.textContent = n.textContent; unidades.push(sp);
+      }
+    });
+    let cabHTML = null;
+    if (cab) { const c = document.createElement("div"); c.innerHTML = cab; mate(c); cabHTML = c.innerHTML; }
+    secs.push({ tipo, cabHTML, unidades, salto: !!salto, mismo: !!mismo });
+  };
+  add("titulo", null, "<h1>" + e.titulo + "</h1>");
+  add("enun", null, e.enunciado, false, true);
+  e.pasos.forEach(p => add(p.caja ? "caja" : "paso", p.caja || p.titulo, p.html, p.salto));
+  stage.innerHTML = "";
+  let base = 0;
+  secs.forEach(sc => {
+    let cur = sc.mismo ? base : base + 1, nuevo = false;
+    sc.unidades = sc.unidades.map(n => {
+      if (nuevo) { cur++; nuevo = false; }
+      const o = { n, t: cur, subs: [] };
+      if (n.classList && n.classList.contains("fila-menores")) {
+        n.querySelectorAll(".sub").forEach(sb => { cur++; o.subs.push({ n: sb, t: cur }); });
+        nuevo = true;
+      }
+      return o;
+    });
+    base = cur;
+  });
+  e._T = base;
+  e._sec = secs;
+  return secs;
+}
+
+function crearCont(sc, sigue) {
+  const c = document.createElement("div");
+  c.className = "cont";
+  if (sc.tipo === "caja") {
+    c.classList.add("caja");
+    if (!sigue) c.insertAdjacentHTML("afterbegin", '<span class="titulo">' + sc.cabHTML + "</span>");
+  } else if (sc.tipo === "paso") {
+    c.classList.add("paso");
+    if (!sigue) c.insertAdjacentHTML("afterbegin", "<h4>" + sc.cabHTML + "</h4>");
+  } else if (sc.tipo === "enun") {
+    c.classList.add("caja", "enunciado");
+  }
+  if (sigue) c.classList.add("sigue");
+  return c;
+}
+
+function ajustar(u) {
+  u.querySelectorAll(".katex-display").forEach(d => {
+    const k = d.firstElementChild;
+    if (!k) return;
+    k.style.zoom = "";
+    if (d.scrollWidth > d.clientWidth + 2) k.style.zoom = String(Math.max(.55, d.clientWidth / d.scrollWidth * .98));
+  });
+}
+
+function paginar(secs, T) {
+  const pista = $("pista");
+  pista.innerHTML = "";
+  const paginas = [], unidades = [];
+  const nueva = () => {
+    const hoja = document.createElement("div");
+    hoja.className = "hoja";
+    hoja.style.cssText = "left:" + (paginas.length * G.Sw) + "px;width:" + G.Sw + "px;height:" + G.H + "px";
+    const pag = document.createElement("div");
+    pag.className = "pag";
+    pag.style.cssText = "width:" + LW + "px;height:" + G.LH + "px;transform:scale(" + G.k + ")";
+    const cu = document.createElement("div");
+    cu.className = "cuerpo";
+    cu.style.height = (G.LH - 34 - 56) + "px";
+    const num = document.createElement("div");
+    num.className = "num"; num.textContent = paginas.length + 1;
+    pag.append(cu, num); hoja.appendChild(pag); pista.appendChild(hoja);
+    const o = { hoja, cu };
+    paginas.push(o);
+    return o;
+  };
+  let pg = nueva();
+  const desborda = () => pg.cu.scrollHeight > pg.cu.clientHeight + 1;
+  secs.forEach(sc => {
+    if (sc.salto && pg.cu.children.length) pg = nueva();
+    let cont = crearCont(sc, false), puestas = 0;
+    pg.cu.appendChild(cont);
+    const bloques = [];
+    sc.unidades.forEach(un => {
+      const ult = bloques[bloques.length - 1];
+      if (ult && ult[0].t === un.t) ult.push(un); else bloques.push([un]);
+    });
+    bloques.forEach(bl => {
+      bl.forEach(un => {
+        un.n.classList.add("u"); un.n.classList.remove("on");
+        un.subs.forEach(sb => { sb.n.classList.add("u"); sb.n.classList.remove("on"); });
+        cont.appendChild(un.n);
+      });
+      bl.forEach(un => ajustar(un.n));
+      if (desborda()) {
+        bl.forEach(un => cont.removeChild(un.n));
+        if (!puestas) pg.cu.removeChild(cont);
+        if (pg.cu.children.length) pg = nueva();
+        cont = crearCont(sc, puestas > 0);
+        pg.cu.appendChild(cont);
+        bl.forEach(un => cont.appendChild(un.n));
+        bl.forEach(un => ajustar(un.n));
+      }
+      puestas += bl.length;
+      const pi = paginas.indexOf(pg);
+      bl.forEach(un => {
+        unidades.push({ u: un.n, cont, pag: pi, t: un.t, on: false });
+        un.subs.forEach(sb => unidades.push({ u: sb.n, cont, pag: pi, t: sb.t, on: false }));
+      });
+    });
+  });
+  libro = { unidades, paginas, T };
+}
+
+function aplicar(anim) {
+  const U = libro.unidades;
+  s = Math.max(0, Math.min(s, libro.T));
+  const conts = new Map();
+  U.forEach(o => {
+    const on = o.t <= s;
+    if (on !== o.on) {
+      o.on = on;
+      if (on) { o.u.classList.remove("rapido"); o.u.classList.add("on"); }
+      else { o.u.classList.add("rapido"); o.u.classList.remove("on"); }
+    }
+    if (on) conts.set(o.cont, true); else if (!conts.has(o.cont)) conts.set(o.cont, false);
+  });
+  conts.forEach((v, c) => {
+    if (v) { c.classList.remove("rapido"); c.classList.add("on"); }
+    else { c.classList.add("rapido"); c.classList.remove("on"); }
+  });
+  let p = 0;
+  U.forEach(o => { if (o.t <= s) p = Math.max(p, o.pag); });
+  const L = Math.max(p - 1, 0);
+  const pista = $("pista");
+  pista.classList.toggle("anim", !!anim);
+  pista.style.transform = "translateX(" + (-L * G.Sw) + "px)";
+  if (anim && L > Lprev) {
+    const h = libro.paginas[p].hoja;
+    h.classList.remove("gira"); void h.offsetWidth; h.classList.add("gira");
+    setTimeout(() => h.classList.remove("gira"), 1000);
+  }
+  Lprev = L;
+  const n = libro.T;
+  $("contador").textContent = EJERCICIOS[actual].titulo + " · " + s + " / " + n;
+  $("relleno").style.width = (n ? s / n * 100 : 0) + "%";
+  $("btnAtras").disabled = (actual === 0 && s <= 1);
+  $("btnAdelante").disabled = (actual === EJERCICIOS.length - 1 && s === n);
+}
+
+function pintarPestanas() {
+  const nav = $("pestanas");
+  nav.innerHTML = "";
+  EJERCICIOS.forEach((e, i) => {
+    const b = document.createElement("button");
+    b.textContent = e.titulo;
+    b.setAttribute("aria-selected", i === actual);
+    b.onclick = ev => { ev.stopPropagation(); cargar(i, false); };
+    nav.appendChild(b);
+  });
+}
+
+function construir() {
+  geometria();
+  const e = EJERCICIOS[actual];
+  const secs = extraer(e);
+  paginar(secs, e._T);
+}
+
+async function cargar(i, alFinal) {
+  const lib = $("libro");
+  lib.classList.add("fuera");
+  await new Promise(r => setTimeout(r, 200));
+  actual = i;
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  construir();
+  s = alFinal ? libro.T : 1;
+  Lprev = 0;
+  pintarPestanas();
+  aplicar(false);
+  lib.classList.remove("fuera");
+}
+
+function avanzar() {
+  if (s < libro.T) { s++; aplicar(true); }
+  else if (actual < EJERCICIOS.length - 1) cargar(actual + 1, false);
+}
+function retroceder() {
+  if (s > 1) { s--; aplicar(true); }
+  else if (actual > 0) cargar(actual - 1, true);
+}
+
+/* SUBRAYADOR de las frases del enunciado */
+const frDe = ev => (ev.target && ev.target.closest) ? ev.target.closest(".fr") : null;
+const grupoDe = fr => {
+  const cont = fr.closest(".enunciado");
+  return cont ? cont.querySelectorAll('.fr[data-g="' + fr.dataset.g + '"]') : [fr];
+};
+function alternarFija(fr) {
+  const poner = !fr.classList.contains("fija");
+  grupoDe(fr).forEach(n => n.classList.toggle("fija", poner));
+}
+let tipoPuntero = "mouse", ultimoToque = { el: null, t: 0 };
+$("libro").addEventListener("mouseover", ev => {
+  const fr = frDe(ev);
+  if (fr) grupoDe(fr).forEach(n => n.classList.add("hov"));
+});
+$("libro").addEventListener("mouseout", ev => {
+  const fr = frDe(ev);
+  if (!fr) return;
+  const a = ev.relatedTarget && ev.relatedTarget.closest ? ev.relatedTarget.closest(".fr") : null;
+  if (a && a.dataset.g === fr.dataset.g && a.closest(".enunciado") === fr.closest(".enunciado")) return;
+  grupoDe(fr).forEach(n => n.classList.remove("hov"));
+});
+$("libro").addEventListener("pointerdown", ev => { tipoPuntero = ev.pointerType || "mouse"; }, true);
+$("libro").addEventListener("dblclick", ev => {
+  const fr = frDe(ev);
+  if (!fr) return;
+  ev.preventDefault();
+  if (tipoPuntero === "mouse") alternarFija(fr);
+});
+$("libro").addEventListener("pointerup", ev => {
+  if (ev.pointerType === "mouse") return;
+  const fr = frDe(ev);
+  if (!fr) return;
+  const ahora = Date.now();
+  if (ultimoToque.el === fr && ahora - ultimoToque.t < 400) {
+    alternarFija(fr);
+    ultimoToque = { el: null, t: 0 };
+  } else {
+    document.querySelectorAll(".fr.hov").forEach(n => n.classList.remove("hov"));
+    grupoDe(fr).forEach(n => n.classList.add("hov"));
+    ultimoToque = { el: fr, t: ahora };
+  }
+});
+$("btnBorrar").onclick = ev => {
+  ev.stopPropagation();
+  document.querySelectorAll(".fr.fija, .fr.hov").forEach(n => n.classList.remove("fija", "hov"));
+};
+
+$("libro").addEventListener("click", ev => {
+  if (frDe(ev)) return;
+  if (String(window.getSelection())) return;
+  if (ev.clientX < window.innerWidth / 3) retroceder(); else avanzar();
+});
+$("btnAtras").onclick = ev => { ev.stopPropagation(); retroceder(); };
+$("btnAdelante").onclick = ev => { ev.stopPropagation(); avanzar(); };
+$("tira").onclick = ev => {
+  ev.stopPropagation();
+  const r = $("tira").getBoundingClientRect();
+  s = Math.max(1, Math.round((ev.clientX - r.left) / r.width * libro.T));
+  aplicar(true);
+};
+document.addEventListener("keydown", ev => {
+  if (["ArrowRight", "PageDown", " ", "Enter"].includes(ev.key)) { ev.preventDefault(); avanzar(); }
+  else if (["ArrowLeft", "PageUp", "Backspace"].includes(ev.key)) { ev.preventDefault(); retroceder(); }
+  else if (ev.key === "Home") { s = 1; aplicar(true); }
+  else if (ev.key === "End") { s = libro.T; aplicar(true); }
+});
+let tRes = null;
+window.addEventListener("resize", () => {
+  clearTimeout(tRes);
+  tRes = setTimeout(() => { if (libro) { construir(); Lprev = 0; aplicar(false); } }, 150);
+});
+
+window.addEventListener("load", () => cargar(0, false));
+</script>
+</body>
+</html>
