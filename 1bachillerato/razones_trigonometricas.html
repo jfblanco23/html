@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Razones trigonométricas paso a paso</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+  :root{
+    --texto:#111; --verde-fondo:#E5FFE5; --verde-borde:#80FF80; --verde-titulo:#5CD65C;
+    --azul:#1414E6; --rojo:#E01E1E; --gris:#666;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;color:var(--texto);cursor:pointer;
+    font-family:"Latin Modern Roman","CMU Serif","Computer Modern Serif","Palatino Linotype",Palatino,Georgia,serif;
+    font-size:20px;line-height:1.55;-webkit-tap-highlight-color:transparent}
+
+  html,body{overflow:hidden}
+  body{background:#fff}
+
+  /* barra superior */
+  .barra-sup{position:fixed;top:0;left:0;right:0;height:46px;z-index:5;background:#fff;border-bottom:1px solid #ddd;
+    padding:0 14px;display:flex;gap:14px;align-items:center;font-size:.85rem;color:var(--gris)}
+  .barra-sup .tit{font-weight:bold;color:#333;white-space:nowrap}
+  .pestanas{display:flex;gap:6px;margin-left:auto;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+  .pestanas::-webkit-scrollbar{display:none}
+  .pestanas button{font:inherit;font-size:.85rem;padding:3px 12px;border-radius:999px;cursor:pointer;white-space:nowrap;
+    background:#fff;border:1.5px solid #333;color:#333}
+  .pestanas button[aria-selected="true"]{background:#333;color:#fff}
+
+  /* barra inferior: botones grandes (pizarra digital) y progreso */
+  .progreso{position:fixed;left:0;right:0;bottom:0;height:52px;z-index:5;background:#fff;border-top:1px solid #ddd;
+    display:flex;align-items:center;gap:14px;padding:0 14px;font-size:.85rem;color:var(--gris)}
+  .progreso .tira{flex:1;height:10px;background:#e8e8e8;border-radius:5px;overflow:hidden;cursor:pointer}
+  .progreso .tira i{display:block;height:100%;background:#2e9e2e;transition:width .35s ease}
+  .progreso .nav{font:inherit;font-size:1.5rem;line-height:1;width:64px;height:38px;border-radius:10px;cursor:pointer;
+    background:#fff;border:2px solid #2e9e2e;color:#2e9e2e}
+  .progreso .nav:active{background:#2e9e2e;color:#fff}
+  .progreso .nav:disabled{opacity:.3;cursor:default}
+  #contador{min-width:12em;text-align:right;white-space:nowrap}
+
+  /* el libro: dos páginas, separadas solo por una línea fina */
+  #libro{position:fixed;left:0;right:0;top:46px;bottom:52px;overflow:hidden;background:#fff;transition:opacity .25s ease}
+  #libro.fuera{opacity:0}
+  #pista{position:absolute;left:0;top:0;height:100%;will-change:transform}
+  #pista.anim{transition:transform .9s cubic-bezier(.65,.05,.25,1)}
+  .hoja{position:absolute;top:0;padding:6px 8px}
+  .pag{position:relative;background:#fff;transform-origin:0 0;padding:30px 40px 0}
+  .pag .cuerpo{display:flow-root;overflow:hidden}
+  .pag .num{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#bbb;font-size:.8rem}
+  #lomo{position:absolute;left:50%;top:14px;bottom:14px;width:0;border-left:1px solid #c9c9c9;pointer-events:none;z-index:2}
+  .hoja.gira .pag{animation:gira .9s ease both}
+  @keyframes gira{from{opacity:0}to{opacity:1}}
+  @media (prefers-reduced-motion:reduce){#pista.anim{transition:none}.hoja.gira .pag{animation:none}}
+
+  /* lo que se va escribiendo */
+  .cont{opacity:0;transition:opacity .35s ease}
+  .cont.on{opacity:1}
+  .u{opacity:0;clip-path:inset(-40px 100% -40px -40px);transition:opacity .25s ease,clip-path .85s ease}
+  span.u{display:block}
+  .u.on{opacity:1;clip-path:inset(-40px -40px -40px -40px)}
+  .u.rapido,.cont.rapido{transition:none}
+  .cont.sigue{margin-top:0;padding-top:14px;border-top-left-radius:0;border-top-right-radius:0}
+  h1{margin:0 0 6px;font-size:2.1rem;line-height:1.2}
+  h4{margin:16px 0 6px;font-size:1.18rem}
+
+  /* cajas verdes del modelo */
+  .caja{position:relative;background:var(--verde-fondo);border:1.5px solid var(--verde-borde);
+    border-radius:8px;padding:20px 20px 10px;margin:26px 0 14px}
+  .caja>.titulo{position:absolute;top:-13px;left:12px;background:var(--verde-titulo);color:#fff;
+    font-weight:bold;padding:1px 12px;border-radius:5px;font-size:.92rem}
+  .caja.enunciado{color:var(--azul);margin-top:6px;padding-top:12px}
+  .caja p{margin:.3em 0 .5em}
+  .paso{margin:6px 0 10px}
+
+  .nota{color:var(--gris);font-size:.9em}
+  .rojo{color:var(--rojo)} .azul{color:var(--azul)} .verde{color:#2e9e2e}
+
+  /* circunferencia goniométrica interactiva */
+  .circ{display:flex;gap:16px;align-items:flex-start;margin:6px 0 10px;cursor:default}
+  .circ svg{flex:none;touch-action:none;overflow:visible;cursor:crosshair}
+  .circ text{font-family:inherit;fill:#666}
+  .circ .eje{stroke:#aaa;stroke-width:1}
+  .circ .circunf{fill:none;stroke:#333;stroke-width:1.6}
+  .circ .marca{stroke:#999;stroke-width:1}
+  .circ .lab-sen{fill:var(--rojo)} .circ .lab-cos{fill:var(--azul)}
+  .circ .rec-sen{stroke:var(--rojo);stroke-width:1.4;stroke-dasharray:6 4;opacity:.75}
+  .circ .rec-cos{stroke:var(--azul);stroke-width:1.4;stroke-dasharray:6 4;opacity:.75}
+  .circ .sol circle{fill:#fff;stroke:#2e9e2e;stroke-width:2.5;transition:fill .2s}
+  .circ .sol .radio-sol{stroke:#2e9e2e;stroke-width:1;stroke-dasharray:3 3;opacity:.5}
+  .circ .sol .lab-sol{fill:#2e9e2e;font-weight:bold}
+  .circ .sol.on circle{fill:#2e9e2e;filter:drop-shadow(0 0 4px #2e9e2e) drop-shadow(0 0 10px #2e9e2e)}
+  .circ .sol.on .radio-sol{opacity:1;stroke-width:2;stroke-dasharray:none}
+  .circ .espiral{fill:none;stroke:#888;stroke-width:1.4}
+  .circ .radio{stroke:#333;stroke-width:1.5}
+  .circ .seg-cos{stroke:var(--azul);stroke-width:4;stroke-linecap:round}
+  .circ .seg-sen{stroke:var(--rojo);stroke-width:4;stroke-linecap:round}
+  .circ .gem-sen{stroke:var(--rojo);stroke-width:1.2;stroke-dasharray:4 3}
+  .circ .gem-cos{stroke:var(--azul);stroke-width:1.2;stroke-dasharray:4 3}
+  .circ .pt-sen{fill:#fff;stroke:var(--rojo);stroke-width:2.5}
+  .circ .pt-cos{fill:#fff;stroke:var(--azul);stroke-width:2.5}
+  .circ .pt{fill:#333}
+  .circ .pt.brilla-r{fill:var(--rojo);filter:drop-shadow(0 0 4px #E01E1E) drop-shadow(0 0 10px #E01E1E)}
+  .circ .pt.brilla-a{fill:var(--azul);filter:drop-shadow(0 0 4px #1414E6) drop-shadow(0 0 10px #1414E6)}
+  .circ-panel{flex:1;min-width:0;font-size:.82rem;line-height:1.4;color:#111}
+  .cp-ang{font-size:1.25rem;font-weight:bold;margin-bottom:2px}
+  .cp-l{margin-top:6px}
+  .fam{padding:1px 8px;border-radius:5px;margin:3px 0;transition:background .2s}
+  .fam .rad{color:#666}
+  .fam.on{background:#2e9e2e;color:#fff} .fam.on .rad{color:#E5FFE5}
+  .aviso{margin-top:8px;padding:5px 8px;border-left:3px solid currentColor;background:rgba(255,255,255,.7)}
+  .circ-chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+  .circ-vueltas{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap}
+  .circ-chips button,.circ-vueltas button{font:inherit;font-size:.8rem;padding:2px 10px;border-radius:999px;cursor:pointer;
+    background:#fff;border:1.5px solid #333;color:#333}
+  .circ-chips button.sel{background:#333;color:#fff}
+  .circ-vueltas button{border-color:#2e9e2e;color:#2e9e2e}
+  .circ-vueltas button:active{background:#2e9e2e;color:#fff}
+  .katex-display{margin:.6em 0;overflow-x:auto;overflow-y:hidden}
+  .fig{text-align:center;margin:6px 0}
+  .fig svg{max-width:100%;height:auto}
+  svg.tri text,svg.cg text{font-family:inherit;font-size:17px}
+  .caja.enunciado svg.tri text{font-size:16px}
+  .rel{display:flex;gap:18px;align-items:center}
+  .rel svg{flex:none}
+  .rel-f{flex:1;min-width:0}
+  table.signos{border-collapse:collapse;font-size:.85rem;margin:4px 0 8px}
+  table.signos td,table.signos th{white-space:nowrap;border:1px solid #bbb;padding:3px 7px;text-align:center;background:#fff}
+  .rel-l{margin-top:8px;white-space:nowrap}
+  svg.cg .hit{stroke:transparent;stroke-width:16;cursor:pointer}
+  svg.cg .seg{transition:stroke-width .2s,opacity .2s}
+  svg.cg .seg.on{stroke-width:7;opacity:1;filter:drop-shadow(0 0 3px currentColor) drop-shadow(0 0 6px #fc0)}
+  svg.cg .lab.on{filter:drop-shadow(0 0 4px #fc0)}
+  .mini{float:right;width:230px;margin:0 0 6px 14px;padding:4px;border:1.5px solid #80FF80;border-radius:8px;background:#fafffa;visibility:hidden}
+  .mini svg{width:100%;height:auto}
+  .circ-panel .katex{font-size:1.1em}
+  .circ-chips button.sel{background:#333;color:#fff}
+</style>
+</head>
+<body>
+<div class="barra-sup">
+  <span class="tit">Razones trigonométricas</span>
+  <nav class="pestanas" id="pestanas" aria-label="Contenido"></nav>
+</div>
+<div id="libro"><div id="pista"></div><div id="lomo"></div></div>
+<div id="stage" style="position:absolute;left:-99999px;top:0;width:720px;visibility:hidden"></div>
+<div class="progreso">
+  <button class="nav" id="btnAtras" title="Retroceder (←)">‹</button>
+  <button class="nav" id="btnAdelante" title="Avanzar (→)">›</button>
+  <div class="tira" id="tira"><i id="relleno"></i></div>
+  <span id="contador"></span>
+</div>
+
+<script>
+/* ---------------------------------------------------------------------
+   Utilidades de LaTeX
+   --------------------------------------------------------------------- */
+const dsp = x => '$$' + x + '$$';
+const inl = x => '$' + x + '$';
+const p = t => '<p>' + t + '</p>';
+const nota = t => '<p class="nota">' + t + '</p>';
+const paso = (titulo, ...partes) => ({ titulo, html: partes.join('') });
+
+/* colores: cateto opuesto a (rojo, como el seno), cateto contiguo b (azul, como el coseno),
+   hipotenusa h (morado), ángulo α (naranja), lo que se transforma (azul), soluciones (rojo) */
+const COL = { a: '#E01E1E', b: '#1414E6', h: '#8E24AA', al: '#E67E00', sol: '#E01E1E', az: '#1414E6' };
+const tc = (c, x) => '\\textcolor{' + c + '}{' + x + '}';
+const A = tc(COL.a, 'a'), B = tc(COL.b, 'b'), H = tc(COL.h, 'h'), AL = tc(COL.al, '\\alpha'), BE = tc(COL.al, '\\beta');
+const az = x => tc(COL.az, x);
+const rojo = x => tc(COL.sol, '\\boldsymbol{' + x + '}');
+const LETRA = { a: A, b: B, h: H };
+const NOMBRE = { a: 'cateto opuesto', b: 'cateto contiguo', h: 'hipotenusa' };
+const rad = g => g * Math.PI / 180;
+function num(v, d) { let s = v.toFixed(d); if (/^-0[.]?0*$/.test(s)) s = s.slice(1); return s.replace('.', '{,}'); }
+function txt(v, d) { let s = v.toFixed(d); if (/^-0[.]?0*$/.test(s)) s = s.slice(1); return s.replace('.', ','); }
+function gms(g) {                       /* grados, minutos y segundos */
+  let t = Math.round(g * 3600), G = Math.floor(t / 3600); t -= G * 3600;
+  const M = Math.floor(t / 60), S = t - M * 60;
+  return G + '^\\circ\\,' + M + "'\\," + S + "''";
+}
+
+/* ---------------------------------------------------------------------
+   Triángulo rectángulo (SVG): α abajo a la izquierda, ángulo recto abajo a la derecha
+   --------------------------------------------------------------------- */
+function triangulo(o) {
+  const a = rad(o.ang), c = Math.cos(a), s = Math.sin(a);
+  const mw = o.maxW || 300, mh = o.maxH || 170, sc = Math.min(mw / c, mh / s);
+  const x0 = 40, y0 = mh + 30, adj = sc * c, opp = sc * s;
+  const P = [x0, y0], Q = [x0 + adj, y0], T = [x0 + adj, y0 - opp];
+  const W = x0 + adj + (o.extra || 150), Hh = y0 + 44;
+  const mH = [(P[0] + T[0]) / 2 - 18 * s, (P[1] + T[1]) / 2 - 18 * c];
+  const la = [P[0] + 58 * Math.cos(a / 2), P[1] - 58 * Math.sin(a / 2) + 7];
+  const lb = o.beta ? [T[0] + 12, T[1] - 4] : null;
+  const arcB = o.beta ? '<path d="M ' + T[0] + ' ' + (T[1] + 26) + ' A 26 26 0 0 1 ' + (T[0] - 26 * c) + ' ' + (T[1] + 26 * s) + '" fill="none" stroke="' + COL.al + '" stroke-width="2"/>' : '';
+  return '<div class="fig"><svg viewBox="0 0 ' + W + ' ' + Hh + '" width="' + W + '" class="tri">' +
+    '<polygon points="' + P + ' ' + T + ' ' + Q + '" fill="#f6f6f6"/>' +
+    '<line x1="' + P[0] + '" y1="' + P[1] + '" x2="' + Q[0] + '" y2="' + Q[1] + '" stroke="' + COL.b + '" stroke-width="4" stroke-linecap="round"/>' +
+    '<line x1="' + Q[0] + '" y1="' + Q[1] + '" x2="' + T[0] + '" y2="' + T[1] + '" stroke="' + COL.a + '" stroke-width="4" stroke-linecap="round"/>' +
+    '<line x1="' + P[0] + '" y1="' + P[1] + '" x2="' + T[0] + '" y2="' + T[1] + '" stroke="' + COL.h + '" stroke-width="4" stroke-linecap="round"/>' +
+    '<polyline points="' + (Q[0] - 15) + ',' + Q[1] + ' ' + (Q[0] - 15) + ',' + (Q[1] - 15) + ' ' + Q[0] + ',' + (Q[1] - 15) + '" fill="none" stroke="#333" stroke-width="1.5"/>' +
+    '<path d="M ' + (P[0] + 40) + ' ' + P[1] + ' A 40 40 0 0 0 ' + (P[0] + 40 * c) + ' ' + (P[1] - 40 * s) + '" fill="none" stroke="' + COL.al + '" stroke-width="2.5"/>' +
+    '<text x="' + la[0] + '" y="' + la[1] + '" fill="' + COL.al + '" font-weight="bold">' + (o.angTxt || 'α') + '</text>' +
+    (lb ? arcB + '<text x="' + lb[0] + '" y="' + lb[1] + '" fill="' + COL.al + '" font-weight="bold" text-anchor="start">' + o.beta + '</text>' : '') +
+    '<text x="' + (Q[0] + 12) + '" y="' + ((T[1] + Q[1]) / 2 + 7) + '" fill="' + COL.a + '" font-weight="bold">' + o.a + '</text>' +
+    '<text x="' + ((P[0] + Q[0]) / 2) + '" y="' + (y0 + 32) + '" fill="' + COL.b + '" font-weight="bold" text-anchor="middle">' + o.b + '</text>' +
+    '<text x="' + mH[0] + '" y="' + mH[1] + '" fill="' + COL.h + '" font-weight="bold" text-anchor="end">' + o.h + '</text>' +
+    '</svg></div>';
+}
+
+/* =====================================================================
+   DEFINICIÓN
+   ===================================================================== */
+const DEF = {
+  tab: 'Definición', titulo: 'Seno, coseno y tangente',
+  enunciado: p('En un triángulo rectángulo fijamos uno de sus ángulos agudos, ' + inl(AL) + '.') +
+    triangulo({ ang: 37, a: 'cateto opuesto  a', b: 'cateto contiguo  b', h: 'hipotenusa  h', extra: 190, maxW: 300 }),
+  pasos: [
+    { caja: '1 · Seno', html: dsp('\\sen' + AL + '=\\frac{\\text{cateto opuesto}}{\\text{hipotenusa}}=\\frac{' + A + '}{' + H + '}') },
+    { caja: '2 · Coseno', html: dsp('\\cos' + AL + '=\\frac{\\text{cateto contiguo}}{\\text{hipotenusa}}=\\frac{' + B + '}{' + H + '}') },
+    { caja: '3 · Tangente', html: dsp('\\tg' + AL + '=\\frac{\\text{cateto opuesto}}{\\text{cateto contiguo}}=\\frac{' + A + '}{' + B + '}') +
+      p('Además, es el cociente del seno entre el coseno:') +
+      dsp('\\frac{\\sen' + AL + '}{\\cos' + AL + '}=\\frac{\\;' + A + '/' + H + '\\;}{\\;' + B + '/' + H + '\\;}=\\frac{' + A + '}{' + B + '}=\\tg' + AL) },
+    { caja: '4 · Del valor al ángulo: arcsen, arccos, arctg', html:
+      p('Si conocemos el valor de una razón, el ángulo se obtiene con la función inversa:') +
+      dsp('\\sen' + AL + '=k\\;\\Rightarrow\\;' + AL + '=\\arcsen k\\qquad \\cos' + AL + '=k\\;\\Rightarrow\\;' + AL + '=\\arccos k\\qquad \\tg' + AL + '=k\\;\\Rightarrow\\;' + AL + '=\\arctg k') +
+      nota('En la calculadora aparecen como ' + inl('\\sin^{-1}') + ', ' + inl('\\cos^{-1}') + ' y ' + inl('\\tan^{-1}') +
+           ' (tecla SHIFT). Comprueba que está en grados (DEG).') +
+      p('Los dos ángulos agudos suman ' + inl('90^\\circ') + ': el otro ángulo es ' + inl(BE + '=90^\\circ-' + AL) + '.') }
+  ]
+};
+
+/* =====================================================================
+   EJERCICIOS
+   ===================================================================== */
+/* conocidos un ángulo y un lado: calcular los otros dos lados */
+function ejLados(n, ang, dado, val) {
+  const r = rad(ang), S = Math.sin(r), C = Math.cos(r), T = Math.tan(r);
+  const v = {}; v[dado] = val;
+  if (dado === 'h') { v.a = val * S; v.b = val * C; }
+  if (dado === 'a') { v.h = val / S; v.b = val / T; }
+  if (dado === 'b') { v.h = val / C; v.a = val * T; }
+  const g = String(val), G = ang + '^\\circ';
+  const L = k => LETRA[k];
+  const plan = {
+    'h>a': ['\\sen' + AL + '=\\frac{' + L('a') + '}{' + L('h') + '}', L('a') + '=' + L('h') + '\\cdot\\sen' + AL, L('a') + '=' + g + '\\cdot\\sen ' + G + '=' + g + '\\cdot ' + num(S, 4), 'el seno'],
+    'h>b': ['\\cos' + AL + '=\\frac{' + L('b') + '}{' + L('h') + '}', L('b') + '=' + L('h') + '\\cdot\\cos' + AL, L('b') + '=' + g + '\\cdot\\cos ' + G + '=' + g + '\\cdot ' + num(C, 4), 'el coseno'],
+    'a>h': ['\\sen' + AL + '=\\frac{' + L('a') + '}{' + L('h') + '}', L('h') + '=\\frac{' + L('a') + '}{\\sen' + AL + '}', L('h') + '=\\frac{' + g + '}{\\sen ' + G + '}=\\frac{' + g + '}{' + num(S, 4) + '}', 'el seno'],
+    'a>b': ['\\tg' + AL + '=\\frac{' + L('a') + '}{' + L('b') + '}', L('b') + '=\\frac{' + L('a') + '}{\\tg' + AL + '}', L('b') + '=\\frac{' + g + '}{\\tg ' + G + '}=\\frac{' + g + '}{' + num(T, 4) + '}', 'la tangente'],
+    'b>h': ['\\cos' + AL + '=\\frac{' + L('b') + '}{' + L('h') + '}', L('h') + '=\\frac{' + L('b') + '}{\\cos' + AL + '}', L('h') + '=\\frac{' + g + '}{\\cos ' + G + '}=\\frac{' + g + '}{' + num(C, 4) + '}', 'el coseno'],
+    'b>a': ['\\tg' + AL + '=\\frac{' + L('a') + '}{' + L('b') + '}', L('a') + '=' + L('b') + '\\cdot\\tg' + AL, L('a') + '=' + g + '\\cdot\\tg ' + G + '=' + g + '\\cdot ' + num(T, 4), 'la tangente']
+  };
+  const inc = ['a', 'b', 'h'].filter(k => k !== dado);
+  const et = (k, fin) => k === dado ? k + ' = ' + val + ' cm' : (fin ? k + ' ≈ ' + txt(v[k], 2) + ' cm' : k + ' = ?');
+  const enun = { h: 'la hipotenusa mide ' + inl(H + '=' + g + '\\ \\text{cm}'),
+                 a: 'el cateto opuesto a ' + inl('\\alpha') + ' mide ' + inl(A + '=' + g + '\\ \\text{cm}'),
+                 b: 'el cateto contiguo a ' + inl('\\alpha') + ' mide ' + inl(B + '=' + g + '\\ \\text{cm}') }[dado];
+  const pasos = inc.map(k => {
+    const pl = plan[dado + '>' + k];
+    return paso('Cálculo ' + (k === 'h' ? 'de la ' : 'del ') + NOMBRE[k] + ' ' + inl(L(k)),
+      p('Usamos ' + pl[3] + ', que relaciona ' + inl(L(k)) + ' con el dato ' + inl(L(dado)) + ':'),
+      dsp(pl[0]), dsp(pl[1]), dsp(pl[2] + '\\approx' + rojo(num(v[k], 2) + '\\ \\text{cm}')));
+  });
+  pasos.push({ caja: 'Soluciones', html:
+    triangulo({ ang, a: et('a', 1), b: et('b', 1), h: et('h', 1), angTxt: 'α = ' + ang + '°', maxW: 260, maxH: 140 }) +
+    dsp(inc.map(k => L(k) + '\\approx' + rojo(num(v[k], 2) + '\\ \\text{cm}')).join('\\qquad')) });
+  const fig = triangulo({ ang, a: et('a'), b: et('b'), h: et('h'), angTxt: 'α = ' + ang + '°', maxW: 260, maxH: 140 });
+  return { tab: 'Ej. ' + n, titulo: 'Ejercicio ' + n, mini: fig,
+    enunciado: p('En un triángulo rectángulo, el ángulo ' + inl(AL + '=' + G) + ' y ' + enun + '. Calcula los otros dos lados.') + fig,
+    pasos };
+}
+
+/* conocidos dos lados: calcular el ángulo (arcsen, arccos o arctg), el otro ángulo y el tercer lado */
+function ejAngulo(n, d1, v1, d2, v2) {
+  const v = {}; v[d1] = v1; v[d2] = v2;
+  let razon, fun, k, al;
+  if (v.a !== undefined && v.h !== undefined) { razon = '\\sen'; fun = '\\arcsen'; k = v.a / v.h; al = Math.asin(k); v.b = Math.sqrt(v.h * v.h - v.a * v.a); }
+  else if (v.b !== undefined && v.h !== undefined) { razon = '\\cos'; fun = '\\arccos'; k = v.b / v.h; al = Math.acos(k); v.a = Math.sqrt(v.h * v.h - v.b * v.b); }
+  else { razon = '\\tg'; fun = '\\arctg'; k = v.a / v.b; al = Math.atan(k); v.h = Math.sqrt(v.a * v.a + v.b * v.b); }
+  const alg = al * 180 / Math.PI, be = 90 - alg;
+  const den = razon === '\\tg' ? 'b' : 'h', nu = razon === '\\cos' ? 'b' : 'a';
+  const falta = ['a', 'b', 'h'].find(x => x !== d1 && x !== d2);
+  const entero = Math.abs(v[falta] - Math.round(v[falta])) < 1e-9;
+  const vf = entero ? String(Math.round(v[falta])) : num(v[falta], 2);
+  const et = (x, fin) => (x === d1 || x === d2) ? x + ' = ' + v[x] + ' cm' : (fin ? x + (entero ? ' = ' : ' ≈ ') + vf.replace('{,}', ',') + ' cm' : x + ' = ?');
+  const ang = Math.round(alg);
+  const nomR = { '\\sen': 'el seno', '\\cos': 'el coseno', '\\tg': 'la tangente' }[razon];
+  const nomF = { '\\sen': 'arcoseno', '\\cos': 'arcocoseno', '\\tg': 'arcotangente' }[razon];
+  /* tercer lado por Pitágoras */
+  let pit;
+  if (falta === 'h') pit = [H + '^2=' + A + '^2+' + B + '^2', H + '=\\sqrt{' + v.a + '^2+' + v.b + '^2}=\\sqrt{' + (v.a * v.a + v.b * v.b) + '}'];
+  else { const o = falta === 'a' ? 'b' : 'a';
+    pit = [LETRA[falta] + '^2=' + H + '^2-' + LETRA[o] + '^2', LETRA[falta] + '=\\sqrt{' + v.h + '^2-' + v[o] + '^2}=\\sqrt{' + (v.h * v.h - v[o] * v[o]) + '}']; }
+  const pasos = [
+    paso('¿Qué razón relaciona los dos lados conocidos?',
+      p(inl(LETRA[nu]) + ' y ' + inl(LETRA[den]) + ' aparecen en ' + nomR + ':'),
+      dsp(razon + AL + '=\\frac{' + LETRA[nu] + '}{' + LETRA[den] + '}=\\frac{' + v[nu] + '}{' + v[den] + '}' +
+          (Math.abs(k * 1e4 - Math.round(k * 1e4)) < 1e-6 ? '=' : '\\approx') + num(k, 4))),
+    paso('Calculamos el ángulo con el ' + nomF,
+      dsp(AL + '=' + fun + '\\,\\frac{' + v[nu] + '}{' + v[den] + '}\\approx' + rojo(num(alg, 2) + '^\\circ')),
+      p('En grados, minutos y segundos: ' + inl(AL + '\\approx' + gms(alg)) + '.'),
+      nota('En la calculadora: SHIFT ' + { '\\sen': 'sin', '\\cos': 'cos', '\\tg': 'tan' }[razon] + ' ( ' + v[nu] + ' ÷ ' + v[den] + ' ).')),
+    paso('El otro ángulo agudo',
+      dsp(BE + '=90^\\circ-' + AL + '\\approx 90^\\circ-' + num(alg, 2) + '^\\circ=' + rojo(num(be, 2) + '^\\circ'))),
+    paso('El tercer lado, ' + inl(LETRA[falta]) + ' (' + NOMBRE[falta] + '), por Pitágoras',
+      dsp(pit[0]), dsp(pit[1] + (entero ? '=' : '\\approx') + rojo(vf + '\\ \\text{cm}'))),
+    { caja: 'Soluciones', html:
+      triangulo({ ang: alg, a: et('a', 1), b: et('b', 1), h: et('h', 1), angTxt: 'α ≈ ' + txt(alg, 2) + '°', beta: 'β ≈ ' + txt(be, 2) + '°', maxW: 260, maxH: 140 }) +
+      dsp(AL + '\\approx' + rojo(num(alg, 2) + '^\\circ') + '\\qquad' + BE + '\\approx' + rojo(num(be, 2) + '^\\circ') + '\\qquad' +
+          LETRA[falta] + (entero ? '=' : '\\approx') + rojo(vf + '\\ \\text{cm}')) }
+  ];
+  const dato = x => x === 'h' ? 'la hipotenusa mide ' + inl(H + '=' + v.h + '\\ \\text{cm}')
+                  : 'el cateto ' + (x === 'a' ? 'opuesto' : 'contiguo') + ' a ' + inl('\\alpha') + ' mide ' + inl(LETRA[x] + '=' + v[x] + '\\ \\text{cm}');
+  const fig = triangulo({ ang: alg, a: et('a'), b: et('b'), h: et('h'), angTxt: 'α = ?', beta: 'β = ?', maxW: 260, maxH: 140 });
+  return { tab: 'Ej. ' + n, titulo: 'Ejercicio ' + n, mini: fig,
+    enunciado: p('En un triángulo rectángulo, ' + dato(d1) + ' y ' + dato(d2) + '. Calcula el ángulo ' + inl('\\alpha') +
+                 ', el otro ángulo agudo ' + inl('\\beta') + ' y el lado que falta.') + fig,
+    pasos };
+}
+
+/* =====================================================================
+   REDUCCIÓN AL PRIMER CUADRANTE
+   ===================================================================== */
+const ALF = 35;                               /* ángulo α de los dibujos */
+const CR = 150, CXR = 195, RR = 105;          /* centro y radio de los dibujos */
+const X = u => CXR + RR * u, Y = v => CR - RR * v;
+const PT = g => [X(Math.cos(rad(g))), Y(Math.sin(rad(g)))];
+function arco(r, a0, a1) {
+  const p0 = [CXR + r * Math.cos(rad(a0)), CR - r * Math.sin(rad(a0))], p1 = [CXR + r * Math.cos(rad(a1)), CR - r * Math.sin(rad(a1))];
+  return 'M ' + p0 + ' A ' + r + ' ' + r + ' 0 ' + ((a1 - a0) > 180 ? 1 : 0) + ' 0 ' + p1;
+}
+function base() {
+  let s = '<line x1="' + X(-1.3) + '" y1="' + CR + '" x2="' + X(1.3) + '" y2="' + CR + '" stroke="#aaa"/>' +
+          '<line x1="' + CXR + '" y1="' + Y(-1.3) + '" x2="' + CXR + '" y2="' + Y(1.3) + '" stroke="#aaa"/>' +
+          '<circle cx="' + CXR + '" cy="' + CR + '" r="' + RR + '" fill="none" stroke="#333" stroke-width="1.6"/>';
+  return s;
+}
+/* segmentos de un punto: vertical y horizontal. Se colorean según a qué razón de α son iguales
+   (rojo = mide sen α, azul = mide cos α) y llevan data-g para iluminarse juntos al pasar el ratón */
+function segmentos(g, op, ancho, gv, gh) {
+  const [x, y] = PT(g); gv = gv || 's'; gh = gh || 'c';
+  const col = k => k === 's' ? COL.a : COL.b;
+  const ln = (x1, y1, x2, y2, k) =>
+    '<line class="seg" data-g="' + k + '" x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + col(k) + '" stroke-width="' + ancho + '" stroke-linecap="round" opacity="' + op + '"/>' +
+    '<line class="hit" data-g="' + k + '" x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '"/>';
+  return '<line x1="' + CXR + '" y1="' + CR + '" x2="' + x + '" y2="' + y + '" stroke="#333" stroke-width="1.5" opacity="' + op + '"/>' +
+    ln(CXR, CR, x, CR, gh) + ln(x, CR, x, y, gv);
+}
+const T = (x, y, t, col, an, extra) => '<text x="' + x + '" y="' + y + '" fill="' + col + '" text-anchor="' + (an || 'middle') + '" ' + (extra || '') + '>' + t + '</text>';
+function etqPunto(g, t, col) {
+  const c = Math.cos(rad(g)), s = Math.sin(rad(g));
+  return T(X(1.13 * c), Y(1.13 * s) + (s > .3 ? -2 : s < -.3 ? 14 : 5), t, col, c > .3 ? 'start' : c < -.3 ? 'end' : 'middle', 'font-weight="bold"');
+}
+/* etiquetas de los segmentos de un punto. o: {gv, gh, lado (vertical: 'der'/'izq'), fv (altura relativa),
+   ladoCos ('arriba'/'abajo'), dyC (desplazamiento extra), fh (posición relativa)} */
+function etqSeg(g, tV, tH, o) {
+  const [x, y] = PT(g); o = o || {};
+  const gv = o.gv || 's', gh = o.gh || 'c', col = k => k === 's' ? COL.a : COL.b;
+  const der = o.lado ? o.lado === 'der' : x > CXR;
+  let s = '';
+  if (tV) s += T(x + (der ? 7 : -7), CR + (y - CR) * (o.fv || .5) + 5, tV, col(gv), der ? 'start' : 'end',
+                 'font-weight="bold" class="lab" data-g="' + gv + '"');
+  if (tH) s += T(CXR + (o.fh || .8) * (x - CXR), (o.ladoCos === 'arriba' ? CR - 7 : CR + 18) + (o.dyC || 0), tH, col(gh), 'middle',
+                 'font-weight="bold" class="lab" data-g="' + gh + '"');
+  return s;
+}
+/* dibujo de α y de un ángulo relacionado */
+function dibRel(o) {
+  const al = o.alf || ALF, g2 = o.ang;
+  const [x1, y1] = PT(al), [x2, y2] = PT(g2);
+  let s = '<svg viewBox="0 0 390 300" width="390" class="cg" onmouseover="brilla(event)" onmouseout="apaga(event)">' + base();
+  s += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#999" stroke-dasharray="4 4"/>';
+  s += segmentos(al, .55, 3) + segmentos(g2, 1, 4, o.gv, o.gh);
+  s += '<path d="' + arco(30, 0, al) + '" fill="none" stroke="' + COL.al + '" stroke-width="2.5"/>';
+  s += T(CXR + 42 * Math.cos(rad(al / 2)), CR - 42 * Math.sin(rad(al / 2)) + 5, 'α', COL.al, 'middle', 'font-weight="bold"');
+  s += '<path d="' + arco(30, o.r0, o.r1) + '" fill="none" stroke="' + COL.al + '" stroke-width="2.5"/>';
+  const m = (o.r0 + o.r1) / 2;
+  s += T(CXR + 42 * Math.cos(rad(m)), CR - 42 * Math.sin(rad(m)) + 5, 'α', COL.al, 'middle', 'font-weight="bold"');
+  s += etqSeg(al, 'sen α', 'cos α', { ladoCos: 'abajo' }) + etqSeg(g2, o.sen, o.cos, o);
+  s += '<circle cx="' + x1 + '" cy="' + y1 + '" r="5.5" fill="' + COL.al + '"/>' + etqPunto(al, 'α', COL.al);
+  s += '<circle cx="' + x2 + '" cy="' + y2 + '" r="6.5" fill="#2e9e2e"/>' + etqPunto(g2, o.nom, '#2e9e2e');
+  return s + '</svg>';
+}
+/* en las fórmulas, sen α en rojo y cos α en azul, como sus segmentos */
+const colRazon = t => t.replace(/\\sen\\alpha/g, tc(COL.a, '\\sen\\alpha')).replace(/\\cos\\alpha/g, tc(COL.b, '\\cos\\alpha'));
+function caso(titulo, o, f) {
+  const e = o.tex;
+  return { caja: titulo, html: '<div class="rel">' + dibRel(o) + '<div class="rel-f">' +
+    dsp('\\begin{aligned}\\sen(' + e + ')&=' + colRazon(f[0]) + '\\\\ \\cos(' + e + ')&=' + colRazon(f[1]) + '\\\\ \\tg(' + e + ')&=' + f[2] + '\\end{aligned}') +
+    nota('Pasa el ratón por un segmento: se ilumina el que mide lo mismo.') +
+    (o.extra ? nota(o.extra) : '') + '</div></div>' };
+}
+function brilla(ev) {
+  const g = ev.target.getAttribute && ev.target.getAttribute('data-g');
+  if (!g) return;
+  ev.currentTarget.querySelectorAll('[data-g="' + g + '"]').forEach(n => n.classList.add('on'));
+}
+function apaga(ev) { ev.currentTarget.querySelectorAll('[data-g].on').forEach(n => n.classList.remove('on')); }
+function dibCuatro() {
+  const angs = [ALF, 180 - ALF, 180 + ALF, 360 - ALF], nom = ['α', '180° − α', '180° + α', '360° − α'];
+  let s = '<svg viewBox="0 0 390 300" width="390" class="cg" onmouseover="brilla(event)" onmouseout="apaga(event)">' + base();
+  s += '<polygon points="' + angs.map(PT).join(' ') + '" fill="none" stroke="#aaa" stroke-dasharray="4 4"/>';
+  angs.forEach((g, i) => { s += segmentos(g, i ? .8 : 1, 3); });
+  s += '<path d="' + arco(30, 0, ALF) + '" fill="none" stroke="' + COL.al + '" stroke-width="2.5"/>';
+  angs.forEach((g, i) => { const [x, y] = PT(g);
+    s += '<circle cx="' + x + '" cy="' + y + '" r="6" fill="' + (i ? '#2e9e2e' : COL.al) + '"/>' + etqPunto(g, nom[i], i ? '#2e9e2e' : COL.al); });
+  return s + '</svg>';
+}
+
+const RED = {
+  tab: 'Reducción', titulo: 'Reducción al primer cuadrante',
+  enunciado: p('Fijamos un ángulo ' + inl('\\alpha') + ' del primer cuadrante, ' + inl('0^\\circ<\\alpha<90^\\circ') +
+    '. En la circunferencia goniométrica (radio 1) el punto de cada ángulo es ' + inl('(\\cos x,\\ \\sen x)') +
+    ': el segmento <b class="rojo">rojo</b> es el seno y el <b class="azul">azul</b>, el coseno.') +
+    p('Los segmentos de los ángulos relacionados miden lo mismo que los de ' + inl('\\alpha') + ': solo cambian los signos (o se intercambian el seno y el coseno).'),
+  pasos: [
+    caso('1 · Ángulos suplementarios: 180° − α (2.º cuadrante)',
+      { ang: 180 - ALF, tex: '180^\\circ-\\alpha', nom: '180° − α', r0: 180 - ALF, r1: 180, sen: 'sen α', cos: '−cos α', ladoCos: 'abajo' },
+      ['\\sen\\alpha', '-\\cos\\alpha', '-\\tg\\alpha']),
+    caso('2 · Ángulos que difieren en 180°: 180° + α (3.er cuadrante)',
+      { ang: 180 + ALF, tex: '180^\\circ+\\alpha', nom: '180° + α', r0: 180, r1: 180 + ALF, sen: '−sen α', cos: '−cos α', ladoCos: 'arriba' },
+      ['-\\sen\\alpha', '-\\cos\\alpha', '\\tg\\alpha']),
+    caso('3 · Ángulos opuestos: 360° − α = −α (4.º cuadrante)',
+      { ang: 360 - ALF, tex: '360^\\circ-\\alpha', nom: '360° − α', r0: 360 - ALF, r1: 360, sen: '−sen α', cos: null, ladoCos: 'arriba',
+        extra: '360° − α y −α son el mismo punto: ' + inl('\\sen(-\\alpha)=-\\sen\\alpha') + ', ' + inl('\\cos(-\\alpha)=\\cos\\alpha') + ', ' + inl('\\tg(-\\alpha)=-\\tg\\alpha') + '.' },
+      ['-\\sen\\alpha', '\\cos\\alpha', '-\\tg\\alpha']),
+    caso('4 · Ángulos complementarios: 90° − α',
+      { alf: 25, ang: 65, tex: '90^\\circ-\\alpha', nom: '90° − α', r0: 65, r1: 90, sen: 'cos α', cos: 'sen α', gv: 'c', gh: 's',
+        lado: 'der', fv: .65, ladoCos: 'abajo', dyC: 18, fh: .5,
+        extra: 'El seno y el coseno se intercambian.' },
+      ['\\cos\\alpha', '\\sen\\alpha', '\\dfrac{1}{\\tg\\alpha}']),
+    caso('5 · Ángulos que difieren en 90°: 90° + α (2.º cuadrante)',
+      { alf: 25, ang: 115, tex: '90^\\circ+\\alpha', nom: '90° + α', r0: 90, r1: 115, sen: 'cos α', cos: '−sen α', gv: 'c', gh: 's', ladoCos: 'abajo',
+        extra: 'Se intercambian y el coseno cambia de signo.' },
+      ['\\cos\\alpha', '-\\sen\\alpha', '-\\dfrac{1}{\\tg\\alpha}']),
+    { caja: '6 · Resumen', html: '<div class="rel">' + dibCuatro() + '<div class="rel-f">' +
+      '<table class="signos"><tr><th></th><th>' + inl('\\sen') + '</th><th>' + inl('\\cos') + '</th><th>' + inl('\\tg') + '</th></tr>' +
+      '<tr><td>' + inl('180^\\circ-\\alpha') + '</td><td>' + inl('\\sen\\alpha') + '</td><td>' + inl('-\\cos\\alpha') + '</td><td>' + inl('-\\tg\\alpha') + '</td></tr>' +
+      '<tr><td>' + inl('180^\\circ+\\alpha') + '</td><td>' + inl('-\\sen\\alpha') + '</td><td>' + inl('-\\cos\\alpha') + '</td><td>' + inl('\\tg\\alpha') + '</td></tr>' +
+      '<tr><td>' + inl('360^\\circ-\\alpha') + '</td><td>' + inl('-\\sen\\alpha') + '</td><td>' + inl('\\cos\\alpha') + '</td><td>' + inl('-\\tg\\alpha') + '</td></tr>' +
+      '<tr><td>' + inl('90^\\circ-\\alpha') + '</td><td>' + inl('\\cos\\alpha') + '</td><td>' + inl('\\sen\\alpha') + '</td><td>' + inl('\\frac{1}{\\tg\\alpha}') + '</td></tr>' +
+      '<tr><td>' + inl('90^\\circ+\\alpha') + '</td><td>' + inl('\\cos\\alpha') + '</td><td>' + inl('-\\sen\\alpha') + '</td><td>' + inl('-\\frac{1}{\\tg\\alpha}') + '</td></tr>' +
+      '</table>' + nota('Signos: en el 1.er cuadrante todo +; en el 2.º solo el seno; en el 3.º solo la tangente; en el 4.º solo el coseno.') +
+      '</div></div>' }
+  ]
+};
+
+const INTER = {
+  tab: 'Interactivo', titulo: 'El ángulo y su α',
+  enunciado: p('Mueve el ratón (o el dedo) por la circunferencia. Verás en qué cuadrante está el ángulo, cuál es su ' + inl('\\alpha') +
+    ' del primer cuadrante y la relación entre sus razones, con números.'),
+  pasos: [{ caja: 'Explora', html: '<div class="circ" data-tam="330"></div>' }]
+};
+
+const EJERCICIOS = [
+  DEF,
+  ejLados(1, 30, 'h', 10), ejLados(2, 40, 'a', 6), ejLados(3, 55, 'b', 4), ejLados(4, 25, 'h', 12),
+  ejAngulo(5, 'a', 3, 'h', 5), ejAngulo(6, 'b', 5, 'h', 13), ejAngulo(7, 'a', 7, 'b', 24), ejAngulo(8, 'b', 7, 'h', 10),
+  RED, INTER
+];
+
+/* ===================================================================== */
+const OPCIONES_MATE = {
+  delimiters: [
+    {left: "$$", right: "$$", display: true},
+    {left: "$",  right: "$",  display: false}
+  ],
+  macros: { "\\sen": "\\operatorname{sen}", "\\tg": "\\operatorname{tg}",
+            "\\arcsen": "\\operatorname{arcsen}", "\\arctg": "\\operatorname{arctg}" },
+  throwOnError: false
+};
+const $ = id => document.getElementById(id);
+function mate(el) { if (window.renderMathInElement) renderMathInElement(el, OPCIONES_MATE); }
+
+/* ---------------------------------------------------------------------
+   CIRCUNFERENCIA INTERACTIVA: el ángulo, su α y la relación con números
+   --------------------------------------------------------------------- */
+const NS = "http://www.w3.org/2000/svg";
+const mod = (a, m) => ((a % m) + m) % m;
+function exacto(v) {                       /* valor exacto en LaTeX si es notable */
+  const L = [[0, '0'], [0.5, '\\tfrac12'], [Math.SQRT2 / 2, '\\tfrac{\\sqrt2}{2}'], [Math.sqrt(3) / 2, '\\tfrac{\\sqrt3}{2}'],
+             [1, '1'], [Math.sqrt(3) / 3, '\\tfrac{\\sqrt3}{3}'], [Math.sqrt(3), '\\sqrt3']];
+  const a = Math.abs(v);
+  for (const [x, t] of L) if (Math.abs(a - x) < 1e-9) return { t: (v < 0 && x ? '-' : '') + t, ex: true };
+  return { t: num(v, 4), ex: false };
+}
+function iniciarCirculo(div) {
+  if (div._ok) return;
+  div._ok = true;
+  const S = +div.dataset.tam || 340, R = S * 0.36, C = S / 2;
+  const x_ = u => C + R * u, y_ = v => C - R * v;
+  let th = 210;
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 ' + S + ' ' + S); svg.setAttribute('width', S); svg.setAttribute('height', S);
+  svg.style.fontSize = (S / 21) + 'px';
+  const panel = document.createElement('div');
+  panel.className = 'circ-panel'; panel.style.fontSize = '1rem'; panel.style.width = '100%';
+  div.style.flexDirection = 'column'; div.style.alignItems = 'center';
+  const chips = document.createElement('div'); chips.className = 'circ-chips';
+  [30, 120, 135, 150, 210, 225, 240, 300, 315, 330].forEach(g => {
+    const b = document.createElement('button'); b.textContent = g + '°';
+    b.onclick = ev => { ev.stopPropagation(); th = g; pintar(); }; chips.appendChild(b);
+  });
+  const info = document.createElement('div');
+  panel.append(chips, info);
+  div.append(svg, panel);
+  div.addEventListener('click', ev => ev.stopPropagation());
+
+  const P = g => [x_(Math.cos(rad(g))), y_(Math.sin(rad(g)))];
+  const arc = (r, a0, a1) => { const p0 = [C + r * Math.cos(rad(a0)), C - r * Math.sin(rad(a0))], p1 = [C + r * Math.cos(rad(a1)), C - r * Math.sin(rad(a1))];
+    return 'M ' + p0 + ' A ' + r + ' ' + r + ' 0 ' + ((a1 - a0) > 180 ? 1 : 0) + ' 0 ' + p1; };
+  const tx = (x, y, t, col, an, b) => '<text x="' + x + '" y="' + y + '" style="fill:' + col + '" text-anchor="' + (an || 'middle') + '"' + (b ? ' font-weight="bold"' : '') + '>' + t + '</text>';
+  const etq = (g, t, col, f) => { const c = Math.cos(rad(g)), s = Math.sin(rad(g)), q = f || 1.14;
+    return tx(x_(q * c), y_(q * s) + (s > .3 ? -3 : s < -.3 ? 15 : 5), t, col, c > .3 ? 'start' : c < -.3 ? 'end' : 'middle', 1); };
+  const segs = (g, op, w, dash) => { const [x, y] = P(g), d = dash ? ' stroke-dasharray="5 4"' : '';
+    return '<line x1="' + C + '" y1="' + C + '" x2="' + x + '" y2="' + y + '" stroke="#333" stroke-width="1.5" opacity="' + op + '"' + d + '/>' +
+      '<line x1="' + C + '" y1="' + C + '" x2="' + x + '" y2="' + C + '" stroke="' + COL.b + '" stroke-width="' + w + '" stroke-linecap="round" opacity="' + op + '"' + d + '/>' +
+      '<line x1="' + x + '" y1="' + C + '" x2="' + x + '" y2="' + y + '" stroke="' + COL.a + '" stroke-width="' + w + '" stroke-linecap="round" opacity="' + op + '"' + d + '/>'; };
+
+  function cuad(t) {
+    if (t % 90 === 0) return { q: 0, a: 0 };
+    if (t < 90) return { q: 1, a: t }; if (t < 180) return { q: 2, a: 180 - t };
+    if (t < 270) return { q: 3, a: t - 180 }; return { q: 4, a: 360 - t };
+  }
+  function pintar() {
+    const t = mod(th, 360), { q, a } = cuad(t);
+    let s = '<line x1="' + x_(-1.3) + '" y1="' + C + '" x2="' + x_(1.3) + '" y2="' + C + '" stroke="#aaa"/>' +
+            '<line x1="' + C + '" y1="' + y_(-1.3) + '" x2="' + C + '" y2="' + y_(1.3) + '" stroke="#aaa"/>' +
+            '<circle cx="' + C + '" cy="' + C + '" r="' + R + '" fill="none" stroke="#333" stroke-width="1.6"/>';
+    for (let g = 0; g < 360; g += 30) { const c = Math.cos(rad(g)), sn = Math.sin(rad(g));
+      s += '<line x1="' + x_(.95 * c) + '" y1="' + y_(.95 * sn) + '" x2="' + x_(1.05 * c) + '" y2="' + y_(1.05 * sn) + '" stroke="#999"/>'; }
+    if (t > 0) s += '<path d="' + arc(R * .16, 0, t) + '" fill="none" stroke="#888" stroke-width="1.4"/>';
+    if (q > 1) {
+      const [rx, ry] = P(a), [px, py] = P(t);
+      s += segs(a, .5, 3, true);
+      s += '<line x1="' + px + '" y1="' + py + '" x2="' + rx + '" y2="' + ry + '" stroke="#999" stroke-dasharray="3 5"/>';
+      s += '<circle cx="' + rx + '" cy="' + ry + '" r="6" fill="#fff" stroke="' + COL.al + '" stroke-width="2.5"/>';
+      s += etq(a, 'α = ' + a + '°', COL.al);
+      s += '<path d="' + arc(R * .3, 0, a) + '" fill="none" stroke="' + COL.al + '" stroke-width="2" opacity=".6"/>';
+    }
+    if (q > 0) {
+      const r0 = [0, 0, t, 180, t][q], r1 = [0, t, 180, t, 360][q], m = (r0 + r1) / 2;
+      s += '<path d="' + arc(R * .3, r0, r1) + '" fill="none" stroke="' + COL.al + '" stroke-width="3"/>';
+      s += tx(C + R * .44 * Math.cos(rad(m)), C - R * .44 * Math.sin(rad(m)) + 5, 'α', COL.al, 'middle', 1);
+    }
+    s += segs(t, 1, 4, false);
+    const [px, py] = P(t);
+    s += '<circle cx="' + px + '" cy="' + py + '" r="7" fill="#2e9e2e"/>';
+    const nomT = t + '°';
+    s += etq(t, nomT, '#2e9e2e');
+    svg.innerHTML = s;
+
+    /* panel con la relación, primero con letras y después con números */
+    const sv = Math.sin(rad(t)), cv = Math.cos(rad(t));
+    let h = '<div class="cp-ang">x = ' + t + '°</div>';
+    if (q === 0) {
+      const tg = (t === 90 || t === 270) ? '\\text{no existe}' : exacto(sv / cv).t;
+      h += '<div class="cp-l">El punto está sobre un eje: se leen sus coordenadas.</div>' +
+           '<div class="cp-l">' + inl('\\textcolor{#E01E1E}{\\sen ' + t + '^\\circ=' + exacto(sv).t + '}') + '</div>' +
+           '<div class="cp-l">' + inl('\\textcolor{#1414E6}{\\cos ' + t + '^\\circ=' + exacto(cv).t + '}') + '</div>' +
+           '<div class="cp-l">' + inl('\\tg ' + t + '^\\circ' + (tg === '\\text{no existe}' ? '\\ ' : '=') + tg) + '</div>';
+    } else {
+      const nq = ['', '1.er', '2.º', '3.er', '4.º'][q];
+      const e = ['', '\\alpha', '180^\\circ-\\alpha', '180^\\circ+\\alpha', '360^\\circ-\\alpha'][q];
+      const en = ['', String(a), '180^\\circ-' + a, '180^\\circ+' + a, '360^\\circ-' + a][q];
+      const sg = [null, ['', '', ''], ['', '-', '-'], ['-', '-', ''], ['-', '', '-']][q];
+      h += '<div>Está en el <b>' + nq + ' cuadrante</b>.</div>';
+      h += '<div class="cp-l">' + inl(t + '^\\circ=' + (q === 1 ? '\\alpha' : e.replace('\\alpha', '\\alpha')) + '\\;\\Rightarrow\\;' +
+           tc(COL.al, '\\alpha=' + a + '^\\circ')) + '</div>';
+      const fila = (f, i, val, col) => {
+        const ex = exacto(val);
+        return '<div class="cp-l rel-l">' + (q === 1 ? '' : '<span class="nota">' + inl(tc(col, f) + '(' + e + ')=' + sg[i] + f + '\\,\\alpha') + '</span><br>') +
+          inl(tc(col, f) + '\\,' + t + '^\\circ' + (q === 1 ? '' : '=' + f + '(' + en + '^\\circ)=' + sg[i] + f + '\\,' + a + '^\\circ') +
+              (ex.ex ? '=' : '\\approx') + '\\boldsymbol{' + ex.t + '}') + '</div>';
+      };
+      h += fila('\\sen', 0, sv, COL.a) + fila('\\cos', 1, cv, COL.b) + fila('\\tg', 2, sv / cv, '#111');
+    }
+    info.innerHTML = h; mate(info);
+    chips.querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.textContent === t + '°'));
+  }
+  function angRaton(ev) {
+    const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+    const qq = pt.matrixTransform(svg.getScreenCTM().inverse());
+    let g = mod(Math.atan2(C - qq.y, qq.x - C) * 180 / Math.PI, 360), el = null;
+    for (let m = 0; m < 360; m += 15) if ((m % 30 === 0 || m % 45 === 0) && Math.abs(mod(g - m + 180, 360) - 180) < 3.5) el = m;
+    return el !== null ? el : mod(Math.round(g), 360);
+  }
+  const mover = ev => { const g = angRaton(ev); if (g !== th) { th = g; pintar(); } };
+  svg.addEventListener('pointermove', mover);
+  svg.addEventListener('pointerdown', mover);
+  pintar();
+}
+
+/* ---------------------------------------------------------------------
+   MOTOR DEL LIBRO
+   - Cada ejercicio se trocea en "secciones" (un paso, una caja...). Cada
+     clic escribe la siguiente sección.
+   - Las secciones se reparten en páginas de tamaño fijo (como un libro).
+   - Se ven dos páginas. Cuando se llena la de la derecha, pasa a ser la
+     de la izquierda y aparece una página nueva a la derecha.
+   --------------------------------------------------------------------- */
+const LW = 800;                     // ancho lógico de una página (px)
+let actual = 0;                     // ejercicio activo
+let s = 0;                          // pasos escritos
+let G = {};                         // geometría
+let libro = null;                   // {unidades, paginas}
+let Lprev = 0;
+let conMini = false;               // triángulo pequeño en las páginas sin enunciado
+
+function geometria() {
+  const W = $("libro").clientWidth, H = $("libro").clientHeight;
+  const Sw = W / 2, k = (Sw - 20) / LW;
+  G = { W, H, Sw, k, LH: (H - 20) / k };
+}
+
+/* trocea un ejercicio en secciones y unidades */
+function extraer(e) {
+  if (e._sec) return e._sec;
+  const stage = $("stage"), secs = [];
+  const add = (tipo, cab, html, mismo) => {
+    const d = document.createElement("div");
+    d.innerHTML = html;
+    stage.appendChild(d);
+    mate(d);
+    d.querySelectorAll(".circ").forEach(iniciarCirculo);
+    const unidades = [];
+    d.childNodes.forEach(n => {
+      if (n.nodeType === 1) unidades.push(n);
+      else if (n.nodeType === 3 && n.textContent.trim()) {
+        const sp = document.createElement("span"); sp.textContent = n.textContent; unidades.push(sp);
+      }
+    });
+    let cabHTML = null;
+    if (cab) { const c = document.createElement("div"); c.innerHTML = cab; mate(c); cabHTML = c.innerHTML; }
+    secs.push({ tipo, cabHTML, unidades, mismo: !!mismo });
+  };
+  add("titulo", null, "<h1>" + e.titulo + "</h1>");
+  add("enun", null, e.enunciado, true);             // título y enunciado salen juntos con un clic
+  e.pasos.forEach(q => add(q.caja ? "caja" : "paso", q.caja || q.titulo, q.html));
+  stage.innerHTML = "";
+  /* un clic = un paso: todo lo de una sección sale a la vez */
+  let base = 0;
+  secs.forEach(sc => {
+    const t = sc.mismo ? base : base + 1;
+    sc.unidades = sc.unidades.map(n => ({ n, t, subs: [] }));
+    base = t;
+  });
+  e._T = base;
+  e._sec = secs;
+  return secs;
+}
+
+function crearCont(sc, sigue) {
+  const c = document.createElement("div");
+  c.className = "cont";
+  if (sc.tipo === "caja") {
+    c.classList.add("caja");
+    if (!sigue) c.insertAdjacentHTML("afterbegin", '<span class="titulo">' + sc.cabHTML + "</span>");
+  } else if (sc.tipo === "paso") {
+    c.classList.add("paso");
+    if (!sigue) c.insertAdjacentHTML("afterbegin", "<h4>" + sc.cabHTML + "</h4>");
+  } else if (sc.tipo === "enun") {
+    c.classList.add("caja", "enunciado");
+  }
+  if (sigue) c.classList.add("sigue");
+  return c;
+}
+
+/* una fórmula más ancha que la página se reduce hasta caber */
+function ajustar(u) {
+  u.querySelectorAll(".katex-display").forEach(d => {
+    const k = d.firstElementChild;
+    if (!k) return;
+    k.style.zoom = "";
+    if (d.scrollWidth > d.clientWidth + 2) k.style.zoom = String(Math.max(.55, d.clientWidth / d.scrollWidth * .98));
+  });
+}
+
+/* reparte las unidades en páginas del tamaño actual */
+function paginar(secs, T) {
+  secs.T = T;
+  const pista = $("pista");
+  pista.innerHTML = "";
+  const paginas = [], unidades = [];
+  const nueva = () => {
+    const hoja = document.createElement("div");
+    hoja.className = "hoja";
+    hoja.style.cssText = "left:" + (paginas.length * G.Sw) + "px;width:" + G.Sw + "px;height:" + G.H + "px";
+    const pag = document.createElement("div");
+    pag.className = "pag";
+    pag.style.cssText = "width:" + LW + "px;height:" + G.LH + "px;transform:scale(" + G.k + ")";
+    const cu = document.createElement("div");
+    cu.className = "cuerpo";
+    cu.style.height = (G.LH - 34 - 56) + "px";
+    const num = document.createElement("div");
+    num.className = "num"; num.textContent = paginas.length + 1;
+    pag.append(cu, num); hoja.appendChild(pag); pista.appendChild(hoja);
+    const o = { hoja, cu };
+    const mini = EJERCICIOS[actual].mini;
+    if (mini && conMini && paginas.length >= 1) {
+      const m = document.createElement("div");
+      m.className = "mini"; m.innerHTML = mini; cu.appendChild(m); o.mini = m;
+    }
+    paginas.push(o);
+    return o;
+  };
+  let pg = nueva();
+  const desborda = () => pg.cu.scrollHeight > pg.cu.clientHeight + 1;
+  secs.forEach(sc => {
+    let cont = crearCont(sc, false), puestas = 0;
+    pg.cu.appendChild(cont);
+    /* un bloque (lo que sale con un clic) nunca se parte entre dos páginas */
+    const bloques = [];
+    sc.unidades.forEach(un => {
+      const ult = bloques[bloques.length - 1];
+      if (ult && ult[0].t === un.t) ult.push(un); else bloques.push([un]);
+    });
+    bloques.forEach(bl => {
+      bl.forEach(un => {
+        un.n.classList.add("u"); un.n.classList.remove("on");
+        cont.appendChild(un.n);
+      });
+      bl.forEach(un => ajustar(un.n));
+      if (desborda()) {
+        bl.forEach(un => cont.removeChild(un.n));
+        if (!puestas) pg.cu.removeChild(cont);
+        if ([...pg.cu.children].some(c => !c.classList.contains('mini'))) pg = nueva();     // página nueva solo si la actual ya tiene algo
+        cont = crearCont(sc, puestas > 0);
+        pg.cu.appendChild(cont);
+        bl.forEach(un => cont.appendChild(un.n));
+        bl.forEach(un => ajustar(un.n));
+      }
+      puestas += bl.length;
+      const pi = paginas.indexOf(pg);
+      bl.forEach(un => unidades.push({ u: un.n, cont, pag: pi, t: un.t, on: false }));
+    });
+  });
+  libro = { unidades, paginas, T: secs.T };
+}
+
+/* pone al día lo que se ve según s */
+function aplicar(anim) {
+  const U = libro.unidades;
+  s = Math.max(0, Math.min(s, libro.T));
+  const conts = new Map();
+  U.forEach(o => {
+    const on = o.t <= s;
+    if (on !== o.on) {
+      o.on = on;
+      if (on) { o.u.classList.remove("rapido"); o.u.classList.add("on"); }
+      else { o.u.classList.add("rapido"); o.u.classList.remove("on"); }
+    }
+    if (on) conts.set(o.cont, true); else if (!conts.has(o.cont)) conts.set(o.cont, false);
+  });
+  conts.forEach((v, c) => {
+    if (v) { c.classList.remove("rapido"); c.classList.add("on"); }
+    else { c.classList.add("rapido"); c.classList.remove("on"); }
+  });
+  let pgs = 0;
+  U.forEach(o => { if (o.t <= s) pgs = Math.max(pgs, o.pag); });
+  const L = Math.max(pgs - 1, 0);
+  const pista = $("pista");
+  pista.classList.toggle("anim", !!anim);
+  pista.style.transform = "translateX(" + (-L * G.Sw) + "px)";
+  if (anim && L > Lprev) {
+    const h = libro.paginas[pgs].hoja;
+    h.classList.remove("gira"); void h.offsetWidth; h.classList.add("gira");
+    setTimeout(() => h.classList.remove("gira"), 1000);
+  }
+  /* el triángulo pequeño se ve en la página izquierda cuando el enunciado ya no está en pantalla */
+  libro.paginas.forEach((pg, i) => { if (pg.mini) pg.mini.style.visibility = (L >= 1 && i === L) ? 'visible' : 'hidden'; });
+  Lprev = L;
+  const n = libro.T;
+  $("contador").textContent = EJERCICIOS[actual].titulo + " · " + s + " / " + n;
+  $("relleno").style.width = (n ? s / n * 100 : 0) + "%";
+  $("btnAtras").disabled = (actual === 0 && s <= 1);
+  $("btnAdelante").disabled = (actual === EJERCICIOS.length - 1 && s === n);
+}
+
+function pintarPestanas() {
+  const nav = $("pestanas");
+  nav.innerHTML = "";
+  EJERCICIOS.forEach((e, i) => {
+    const b = document.createElement("button");
+    b.textContent = e.tab;
+    b.setAttribute("aria-selected", i === actual);
+    b.onclick = ev => { ev.stopPropagation(); cargar(i, false); };
+    nav.appendChild(b);
+  });
+  const sel = nav.querySelector('[aria-selected="true"]');
+  if (sel) sel.scrollIntoView({ inline: "center", block: "nearest" });
+}
+
+function construir() {
+  geometria();
+  const e = EJERCICIOS[actual];
+  const secs = extraer(e);
+  conMini = false;
+  paginar(secs, e._T);
+  /* si el ejercicio ocupa más de dos páginas, se repagina con el triángulo pequeño */
+  if (e.mini && libro.paginas.length > 2) { conMini = true; paginar(secs, e._T); }
+}
+
+async function cargar(i, alFinal) {
+  const lib = $("libro");
+  lib.classList.add("fuera");
+  await new Promise(r => setTimeout(r, 200));
+  actual = i;
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  construir();
+  s = alFinal ? libro.T : 1;          // al abrir un ejercicio ya se ve el enunciado
+  Lprev = 0;
+  pintarPestanas();
+  aplicar(false);
+  lib.classList.remove("fuera");
+}
+
+function avanzar() {
+  if (s < libro.T) { s++; aplicar(true); }
+  else if (actual < EJERCICIOS.length - 1) cargar(actual + 1, false);
+}
+function retroceder() {
+  if (s > 1) { s--; aplicar(true); }
+  else if (actual > 0) cargar(actual - 1, true);
+}
+
+/* clic: tercio izquierdo = atrás; resto = adelante */
+$("libro").addEventListener("click", ev => {
+  if (ev.target.closest("button")) return;
+  if (String(window.getSelection())) return;
+  if (ev.clientX < window.innerWidth / 3) retroceder(); else avanzar();
+});
+$("btnAtras").onclick = ev => { ev.stopPropagation(); retroceder(); };
+$("btnAdelante").onclick = ev => { ev.stopPropagation(); avanzar(); };
+$("tira").onclick = ev => {
+  ev.stopPropagation();
+  const r = $("tira").getBoundingClientRect();
+  s = Math.max(1, Math.round((ev.clientX - r.left) / r.width * libro.T));
+  aplicar(true);
+};
+document.addEventListener("keydown", ev => {
+  if (ev.target.closest && ev.target.closest("button") && [" ", "Enter"].includes(ev.key)) return;
+  if (["ArrowRight", "PageDown", " ", "Enter"].includes(ev.key)) { ev.preventDefault(); avanzar(); }
+  else if (["ArrowLeft", "PageUp", "Backspace"].includes(ev.key)) { ev.preventDefault(); retroceder(); }
+  else if (ev.key === "Home") { s = 1; aplicar(true); }
+  else if (ev.key === "End") { s = libro.T; aplicar(true); }
+});
+let tRes = null;
+window.addEventListener("resize", () => {
+  clearTimeout(tRes);
+  tRes = setTimeout(() => { if (libro) { construir(); Lprev = 0; aplicar(false); } }, 150);
+});
+
+window.addEventListener("load", () => cargar(0, false));
+</script>
+</body>
+</html>
